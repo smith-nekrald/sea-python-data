@@ -1,0 +1,223 @@
+222
+Aarhus	1
+Abidjan	5
+Abu Dhabi	4
+Adelaide	3
+Al Jubayl	4
+Al Khoms	5
+Alexandria	5
+Algeciras	1
+Algiers Terminal	5
+Algiers port	5
+Altamira	2
+Ambarli Port Istanbul	4
+Annaba	5
+Antwerp	1
+Apapa	5
+Aqaba	4
+Ashdod	4
+Auckland	3
+Balboa	2
+Baltimore	2
+Banjul	5
+Barcelona	1
+Bejaia	5
+Bissau	5
+Bosperus	4
+Bremerhaven	1
+Brisbane	3
+Buenaventura	6
+Buenos Aires	6
+Busan	4
+Callao	6
+Canakkale	4
+Cape Town	5
+Cartagena	6
+Casablanca	5
+Caucedo	6
+Charleston	2
+Chennai	4
+Chiwan	4
+Cochin	4
+Colombo	4
+Conakry	5
+Cork, Co Cork	1
+Coronel	6
+Cotonou	5
+Cristobal	2
+DALZAVOD	4
+Dakar	5
+Dalian	4
+Damietta	5
+Dammam	4
+Dar es Salaam	5
+Djibouti	5
+Douala	5
+Dublin	1
+Durban	5
+Dutch Harbor	2
+Felixstowe	1
+Fish Port Terminal	4
+Fortaleza	6
+Fos sur Mer	1
+Freeport	2
+Freetown	5
+Fremantle	3
+Fuzhou	4
+Gdansk	1
+Gemlik	4
+Genoa	1
+Gibraltar	1
+Gioia Tauro	1
+Gothenburg	1
+Guayaquil	6
+Gwangyang	4
+Haifa	4
+Hakata	4
+Halifax	2
+Hamburg	1
+Ho Chi Minh City	4
+Hong Kong	4
+Houston	2
+Inchon	4
+Itaguai Sepetiba	6
+Itajai	6
+Izmir	4
+Izmit Korfezi	4
+Jacksonville	2
+Jawaharlal Nehru	4
+Jebel Ali	4
+Jeddah	4
+Kaliningrad	1
+Kaohsiung	4
+Kattupalli	4
+King Abdullah Port	4
+Kobe	4
+Koper	1
+Krishnapatnam	4
+Laem Chabang	4
+Lazaro Cardenas	2
+Le Havre	1
+Leghorn	1
+Leixoes	1
+Libreville	5
+Limassol	1
+Lisbon	1
+Liverpool	1
+Lobito	5
+Lome	5
+London Gateway	1
+Long Beach	2
+Luanda	5
+Lyttelton	2
+Malaga	1
+Manaus	6
+Manzanillo	2
+Mariel	2
+Marin	1
+Marsaxlokk	1
+Melbourne	3
+Mersin	4
+Miami	2
+Mindelo	5
+Misuratah	5
+Mobile	2
+Mombasa	5
+Monrovia	5
+Montevideo	6
+Montreal	2
+Mundra	4
+Nagoya	4
+Nansha New Port	4
+Napier	3
+Navegantes	6
+Nelson	3
+New Orleans	2
+Newark	2
+Ningbo	4
+Norfolk	2
+North Charleston	2
+Nouadhibou	5
+Nouakchott	5
+Novorossiysk	1
+Oakland	2
+On Off Hire Port	1
+Onne	5
+Oran	5
+Osaka	4
+Ouessant - Sea Passage	1
+Paita	6
+Panama Canal	2
+Paranagua	6
+Pecem	6
+Philadelphia	2
+Piraeus	1
+Pointe Noire	5
+Port Chalmers	3
+Port Elizabeth	5
+Port Klang	4
+Port Louis	5
+Port Qasim	4
+Port Reunion	1
+Port Said East	5
+Port Sudan	5
+Port Tangier Mediterranee	5
+Port of Big Creek	2
+Praia	5
+Prince Rupert	2
+Puerto Deseado	6
+Puerto Madryn	6
+Puerto Moin	2
+Qingdao	4
+Rijeka	1
+Rio Grande	6
+Rotterdam	1
+Sahathai	4
+Salalah	4
+Salerno	1
+Salvador	6
+San Antonio	6
+San Vicente	6
+San-Pedro	2
+Santos	6
+Savannah	2
+Seattle	2
+Sfax	5
+Shanghai	4
+Sihanoukville	4
+Singapore	4
+Skikda	5
+Sokhna	5
+Southampton	1
+St Petersburg	1
+St Petersburg FCT	1
+Suape	6
+Suez Canal	5
+Sydney	3
+THILAWA	4
+Takoradi	5
+Tanjung Pelepas	4
+Tauranga	3
+Tema	5
+Thessaloniki	1
+Tilbury	1
+Timaru	3
+Tin Can Island Port	5
+Torres Strait	3
+Trieste	1
+Ulsan	4
+Valencia	1
+Veracruz	2
+Vigo	1
+Visakhapatnam	4
+Vostochniy Port	4
+Vung Tau	4
+Walvis Bay	5
+Wellington	3
+Wilhelmshaven	1
+Xiamen	4
+Xingang	4
+Yangon	4
+Yantian	4
+Yokohama	4
+Yuzhny	1
