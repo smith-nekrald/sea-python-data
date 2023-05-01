@@ -318,10 +318,10 @@ def make_arcs_from_nodes(path_nodes: list, vessel_id):
         prev_node = node
     return arc_array
 
-def fill_schedules_using_way_generator(input_data: InputData,
-                                       config: GenerationConfig,
-                                       random_container: RandomContainer,
-                                       way_generator):
+
+def fill_schedules_using_way_generator(
+        input_data: InputData, config: GenerationConfig,
+        random_container: RandomContainer, way_generator):
     """ Fills schedules in input_data. Requires distance matrix, ports
     and vessels initialization in  input_data.
     Uses way_generator to generate vessel ways.
@@ -892,8 +892,8 @@ def _generate_random_port(input_data: InputData,
                           config: GenerationConfig,
                           random_container: RandomContainer) -> Port:
     """ Generates random port based on information given in random_container. """
-    port = Port()
-    rv_container = random_container.port_rv_container
+    port: Port = Port()
+    rv_container: RandomContainer.PortRVContainer = random_container.port_rv_container
     port.hiring_cost = rv_container.hiring_cost_rv.generate()
     port.off_hiring_cost = rv_container.off_hiring_cost_rv.generate()
     port.load_cost = rv_container.load_cost_rv.generate()

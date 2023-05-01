@@ -1,23 +1,40 @@
 #!/usr/bin/env python3
 
-import os, argparse, random
+from typing import Literal
+from typing import List
+
+import os
+import argparse
+import random
+from enum import Enum
 
 from demand import DemandType
 from generation.input_builder import generate_input_data
-from generation.input_io import write_input_data, read_input_data
-from generation.config import write_config, read_config, GenerationConfig
-from validation.market_data import create_market_data, read_market_data, write_market_data
-from enum import Enum
+from generation.input_io import write_input_data,
+from generation.input_io import read_input_data
+from generation.config import write_config
+from generation.config import read_config
+from generation.config import GenerationConfig
+from validation.market_data import create_market_data
+from validation.market_data import read_market_data
+from validation.market_data import write_market_data
 
 import numpy as np
 
-def mark_done(done_path):
-    with open(done_path, "w") as fdone:
-        fdone.write("done.already")
+
+def set_flag_done(done_path: str) -> None:
+    """ Creates a file indicating that the algorithm has already executed in corresponding directory,
+    so that no need to execute the code again.
+
+    Arguments:
+        done_path: The path of the indicating file.
+    """
+    with open(done_path, "w") as file_done:
+        file_done.write("done.already")
 
 
-def create_dataset(directory_path, memory_clean=False):
-    done_path = os.path.join(directory_path, "done.already")
+def create_dataset(directory_path: str, memory_clean: bool=False) -> None:
+    done_path: str = os.path.join(directory_path, "done.already")
     if os.path.isfile(done_path):
         return
 
@@ -29,7 +46,7 @@ def create_dataset(directory_path, memory_clean=False):
     path_to_last = os.path.join(directory_path, "market_" + last_suf)
 
     if os.path.isfile(path_to_last):
-        mark_done(done_path)
+        set_flag_done(done_path)
         return
 
     init_seed = config.RANDSEED
@@ -53,7 +70,7 @@ def create_dataset(directory_path, memory_clean=False):
         write_market_data(market_data, directory_path + "/market_" + test_suf)
         del market_data
 
-    mark_done(done_path)
+    set_flag_done(done_path)
     del input_data
 
 def prepare_directory(directory_path, default_config):
@@ -64,6 +81,11 @@ def prepare_directory(directory_path, default_config):
         if default_config is None:
             default_config = GenerationConfig()
         write_config(default_config, config_path)
+
+class DatasetType(Enum):
+    tiny: str = "DatasetType.tiny"
+    medium: str = "DatasetType.medium"
+    small: str = "DatasetType.small"
 
 
 def main(args):
@@ -77,9 +99,7 @@ def main(args):
         return
 
     # (630, 343) -- by information from http://www.maerskline.com/en-zw/about/facts-figures on 17.09.2016
-    DatasetType = Enum('DatasetType', 'medium small tiny')
-
-    required_types = []
+    required_types: List[Literal[DatasetType.tiny, DatasetType.small, DatasetType.medium]] = list()
 
     if args.size == "tiny":
         required_types.append(DatasetType.tiny)
@@ -98,7 +118,7 @@ def main(args):
         elif dataset is DatasetType.small:
             port_vessel_proba = [
                (10, 5, 0.9, False),
-                (8, 3, 0.9, False) 
+                (8, 3, 0.9, False)
             ]
         elif dataset is DatasetType.tiny:
             port_vessel_proba = [
@@ -152,18 +172,18 @@ def main(args):
                         create_dataset(directory_path, memory_tricks)
 
 
-def parse_arguments():
-    description = "Creates dataset"
-    parser = argparse.ArgumentParser(description)
+def parse_arguments() -> argparse.Namespace:
+    description: str = "Creates dataset"
+    parser: argparse.ArgumentParser = argparse.ArgumentParser(description)
     parser.add_argument("-s", "--size", type=str, default="", help="(tiny|small|medium)")
     parser.add_argument("-r", "--rootdir", default="datasets", help='Root directory of generated dataset')
     parser.add_argument("-t", "--testdir", default="",
         help="Path to a dirictory with a single test config to generate a particular test.")
     parser.add_argument("-m", "--memory_clean", action="store_true", help="Flag for a single test generation")
-    args = parser.parse_args()
+    args: argparse.Namespace = parser.parse_args()
     return args
 
 
 if __name__ == '__main__':
-    args = parse_arguments()
+    args: argparse.Namespace = parse_arguments()
     main(args)

@@ -1,10 +1,16 @@
+from typing import Type
+
 import math
-from abc import ABCMeta, abstractmethod
+from abc import ABCMeta
+from abc import abstractmethod
 from enum import Enum
 
 from random_builder import RandomBuilder
 
-DemandType = Enum("DemandType", "exponential linear")
+
+class DemandType(Enum):
+    exponential: str = "DemandType.exponential"
+    linear: str = "DemandType.linear"
 
 
 class AbstractDemand:

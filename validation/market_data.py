@@ -1,7 +1,8 @@
-from generation.input_data import InputData
-from demand import LinearDemand, ExponentialDemand
-
 import numpy
+
+from generation.input_data import InputData
+from demand import LinearDemand
+from demand import ExponentialDemand
 
 
 class MarketData:

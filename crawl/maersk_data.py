@@ -1,6 +1,11 @@
 """ Introduces classes for data storage.
 Also provides methods for pickling and unpickling data.
 """
+from __future__ import annotations
+
+from typing import Dict
+from typing import Any
+from typing import List
 
 import pickle
 import os
@@ -22,18 +27,18 @@ class ScheduleEntry:
         """ Direct initialization from info_entry
         obtained via Beautiful Soup.
         """
-        self.port = str(info_entry[0]).strip()
-        self.terminal = str(info_entry[1]).strip()
-        self.arrival = _make_date_from_string(str(info_entry[2]).strip())
-        self.voyage = str(info_entry[3]).strip()
-        self.departure = _make_date_from_string(str(info_entry[4]).strip())
+        self.port: str = str(info_entry[0]).strip()
+        self.terminal: str = str(info_entry[1]).strip()
+        self.arrival: datetime = _make_date_from_string(str(info_entry[2]).strip())
+        self.voyage: str = str(info_entry[3]).strip()
+        self.departure: datetime = _make_date_from_string(str(info_entry[4]).strip())
 
-    def __eq__(self, other):
+    def __eq__(self, other: ScheduleEntry) -> bool:
         return (self.port == other.port and self.terminal == other.terminal and
                 self.arrival == other.arrival and self.departure == other.departure and
                 self.voyage == other.voyage)
 
-    def __ne__(self, other):
+    def __ne__(self, other: ScheduleEntry):
         return not self.__eq__(other)
 
     def __str__(self):
@@ -46,19 +51,27 @@ class ScheduleEntry:
 
 
 class CrawlData:
-    """ Contains data crawled from Maersk."""
-    def __init__(self):
-        """ Starting initialization suitable
-        for further crawling.
-        """
-        self.vessel_info_done = False
-        self.last_vessel_index = -1
-        self.vessel_field_names = []
-        self.array_vessel_data = []
+    """ Contains data crawled from Maersk.
+
+    Attributes:
+        vessel_info_done: Progress flag. If True, the mining is ready, otherwise the mining is in progress.
+        last_vessel_index: The index of the last vessel.
+        vessel_field_names: List with vessel dictionary fields.
+        array_vessel_data: List with nested lists, each containing vessel description according to
+            fields in vessel_field_names.
+        dict_vessel_data: Dictionary mapping vessel id to dict-like description.
+        schedules_data: Information about mined schedules.
+    """
+    def __init__(self) -> None:
+        """ Starting initialization suitable for further crawling. """
+        self.vessel_info_done: bool = False
+        self.last_vessel_index: int = -1
+        self.vessel_field_names: List[str] = list()
+        self.array_vessel_data: List[List[str]] = list()
         # Dictionary: vessel_id --> dictionary field -> info.
-        self.dict_vessel_data = dict()
+        self.dict_vessel_data: Dict[str, Dict[str, Any]] = dict()
         # Dictionary: vessel_id -->  sequence of ScheduleEntry.
-        self.schedules_data = dict()
+        self.schedules_data: Dict[str, List[ScheduleEntry]] = dict()
 
 
 def export_crawled(crawl_data: CrawlData, file_name: str = "pickle.dat"):

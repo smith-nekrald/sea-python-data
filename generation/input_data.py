@@ -1,3 +1,5 @@
+from typing import Optional
+
 from enum import Enum
 import numpy
 from show_rate import ShowRate
@@ -21,6 +23,11 @@ class InputData:
             self.x, self.y = x, y
 
     class Port:
+        """
+        Attributes:
+            name: The name of the port (Optional). Only relevant for the Maersk-mined data.
+
+        """
         def __init__(self):
             """  Initializes port values to None."""
             self.id_ = None
@@ -32,6 +39,7 @@ class InputData:
             self.initial_container_count = None
             self.geography = None
             self.final_container_count = None
+            self.name: Optional[str] = None
 
         def __str__(self) -> str:
             return (("Port: id = {0} hiring_cost = {1}  off_hiring_cost = {2} "
