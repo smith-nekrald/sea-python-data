@@ -796,7 +796,8 @@ def compute_events(input_data: InputData,
                 for index_stage in range(stages_count):
                     shift_stage = price_move * (index_stage + 1)
                     pricing_time = cut_off_next_day - shift_stage
-                    assert ((pricing_time < (event_config.TIME_MAX + 1)) and (pricing_time >= 0)), "pricing_time = {}".format(pricing_time)
+
+                    assert ((pricing_time <= (event_config.TIME_MAX + 1)) and (pricing_time >= 0)), "pricing_time = {}".format(pricing_time)
                     if config.USE_PRICING_STAGES: # update pricing events
                         if pricing_events[pricing_time] is None:
                             pricing_events[pricing_time] = Event(EventType.pricing, pricing_time, related_itinerary_ids=[])

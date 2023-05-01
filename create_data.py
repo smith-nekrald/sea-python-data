@@ -3,14 +3,18 @@
 from typing import Literal
 from typing import List
 
+import logging
 import os
 import argparse
 import random
+import time
 from enum import Enum
+
+import uuid
 
 from demand import DemandType
 from generation.input_builder import generate_input_data
-from generation.input_io import write_input_data,
+from generation.input_io import write_input_data
 from generation.input_io import read_input_data
 from generation.config import write_config
 from generation.config import read_config
@@ -73,6 +77,7 @@ def create_dataset(directory_path: str, memory_clean: bool=False) -> None:
     set_flag_done(done_path)
     del input_data
 
+
 def prepare_directory(directory_path, default_config):
     if not os.path.exists(directory_path):
         os.makedirs(directory_path)
@@ -81,6 +86,7 @@ def prepare_directory(directory_path, default_config):
         if default_config is None:
             default_config = GenerationConfig()
         write_config(default_config, config_path)
+
 
 class DatasetType(Enum):
     tiny: str = "DatasetType.tiny"
@@ -95,7 +101,7 @@ def main(args):
     write_config(default_config, address_default_config)
 
     if args.testdir:
-        create_dataset(args.testdir, args.memory_clean)
+        create_dataset(args.testdir, args.memory_tricks)
         return
 
     # (630, 343) -- by information from http://www.maerskline.com/en-zw/about/facts-figures on 17.09.2016
@@ -172,14 +178,62 @@ def main(args):
                         create_dataset(directory_path, memory_tricks)
 
 
+def setup_logging(logging_directory: str, console_debug: bool) -> None:
+    """ Setups general logging.
+
+    Arguments:
+        logging_directory: Directory to store log files.
+        console_debug: If console should output debug
+            information (INFO by default).
+    """
+    if not os.path.exists(logging_directory):
+        os.makedirs(logging_directory)
+
+    handler: logging.Handler
+    for handler in logging.root.handlers[:]:
+        logging.root.removeHandler(handler)
+
+    logger: logging.Logger = logging.getLogger()
+    logger.setLevel(logging.DEBUG)
+
+    uuid_number: uuid.UUID = uuid.uuid4()
+    time_number: int = int(time.time())
+
+    debug_file_handler: logging.FileHandler = logging.FileHandler(
+        os.path.join(logging_directory, 'debug_{}_{}.log'.format(time_number, uuid_number)))
+    debug_file_handler.setLevel(logging.DEBUG)
+
+    info_file_handler: logging.FileHandler = logging.FileHandler(
+        os.path.join(logging_directory, 'main_{}_{}.log'.format(time_number, uuid_number)))
+    info_file_handler.setLevel(logging.INFO)
+
+    console_handler: logging.StreamHandler = logging.StreamHandler()
+    console_handler.setLevel(logging.DEBUG if console_debug else logging.INFO)
+
+    formatter: logging.Formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s')
+    handlers: List[logging.Handler] = [debug_file_handler, info_file_handler, console_handler]
+
+    handler_item: logging.Handler
+    for handler_item in handlers:
+        handler_item.setFormatter(formatter)
+        logger.addHandler(handler_item)
+
+
 def parse_arguments() -> argparse.Namespace:
-    description: str = "Creates dataset"
+    description: str = "Creates datasets for testing purposes."
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description)
-    parser.add_argument("-s", "--size", type=str, default="", help="(tiny|small|medium)")
-    parser.add_argument("-r", "--rootdir", default="datasets", help='Root directory of generated dataset')
-    parser.add_argument("-t", "--testdir", default="",
-        help="Path to a dirictory with a single test config to generate a particular test.")
-    parser.add_argument("-m", "--memory_clean", action="store_true", help="Flag for a single test generation")
+    parser.add_argument("-s", "--size", type=str, default=None, help="(tiny|small|medium)")
+    parser.add_argument("-r", "--rootdir", default="../presets",
+                        help='Root directory to generate test datasets, or to use available preset configurations.')
+    parser.add_argument("-t", "--testdir", default=None,
+                        help="Path to a directory with a single test config to generate a particular test.")
+    parser.add_argument("-m", "--memory-tricks", action="store_true",
+                        help="Whether to perform memory management during test generation. ")
+    parser.add_argument("-l", "--logging-dir", default=".../presets/logs/",
+                        help="Directory to store logs.")
+    parser.add_argument("-c", "--console-debug", action="store_true",
+                        help="")
     args: argparse.Namespace = parser.parse_args()
     return args
 
