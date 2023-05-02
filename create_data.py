@@ -233,7 +233,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("-l", "--logging-dir", default=".../presets/logs/",
                         help="Directory to store logs.")
     parser.add_argument("-c", "--console-debug", action="store_true",
-                        help="")
+                        help="If set, outputs debug-level logging to console. ")
     args: argparse.Namespace = parser.parse_args()
     return args
 

@@ -7,6 +7,7 @@ from typing import Dict
 from typing import Any
 from typing import List
 
+import logging
 import pickle
 import os
 import matplotlib.pyplot as plt
@@ -74,7 +75,7 @@ class CrawlData:
         self.schedules_data: Dict[str, List[ScheduleEntry]] = dict()
 
 
-def export_crawled(crawl_data: CrawlData, file_name: str = "pickle.dat"):
+def export_crawled(crawl_data: CrawlData, file_name: str):
     """ Pickles crawl_data to file with address file_name."""
     if os.path.exists(file_name):
         os.remove(file_name)
@@ -82,10 +83,10 @@ def export_crawled(crawl_data: CrawlData, file_name: str = "pickle.dat"):
     pickle.dump(crawl_data, export_file, -1)
 
 
-def import_crawled(file_name: str = "pickle.dat") -> CrawlData:
+def import_crawled(file_path: str) -> CrawlData:
     """ Imports previously pickled CrawlData from file.
     Returns loaded object. """
-    import_file = open(file_name, "rb")
+    import_file = open(file_path, "rb")
     crawl_data = pickle.load(import_file)
     return crawl_data
 
@@ -107,28 +108,30 @@ def filter_data(crawl_data: CrawlData):
                         vessel_dict[name] = None
 
 
-def crawled_data_analysis(crawl_data: CrawlData):
+def crawled_data_analysis(crawl_data: CrawlData, plot_teu_hist: bool, export_ports: bool):
     """ Prints statistics about crawled data."""
     ports = set()
     for vessel_id, schedule in crawl_data.schedules_data.items():
         for entry in schedule:
             ports.add(entry.port)
     ports = sorted([item for item in ports if item != ''])
-    print("There are " + str(len(ports)) + " ports inside.")
-    print(ports)
+    logging.info("There are " + str(len(ports)) + " ports inside.")
+    logging.info("Ports: " + " ".join(ports))
 
-    array_teu = []
+    array_teu = list()
     for vessel_id, info_dict in crawl_data.dict_vessel_data.items():
         for name, value in info_dict.items():
             if name.find("TEU") != -1 and value is not None:
                 array_teu.append(value)
     array_teu.sort()
-    print(array_teu)
+    logging.info("TEU values: " + " ".join([str(item) for item in array_teu]))
 
-    plt.hist(array_teu, 30)
-    plt.savefig("teu_hist.png")
-    plt.clf()
+    if plot_teu_hist:
+        plt.hist(array_teu, 30)
+        plt.savefig("teu_hist.png")
+        plt.clf()
 
-    with open("port.txt", "w") as port_file:
-        for port_name in ports:
-            print(port_name, file=port_file)
+    if export_ports:
+        with open("port.txt", "w") as port_file:
+            for port_name in ports:
+                print(port_name, file=port_file)

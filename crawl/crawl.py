@@ -4,6 +4,8 @@ as well as getting information for every single vessel.
 
 import time
 import os
+import pathlib
+import logging
 
 from bs4 import BeautifulSoup
 from selenium import webdriver
@@ -125,13 +127,11 @@ def init_dates(browser, ship_name, start_date, finish_date, except_count=0):
     time.sleep(1)
     try:
         init_vessel_name(browser, ship_name)
-        from_date_field = \
-            browser.find_element_by_id("b-vesselFromDate")
+        from_date_field = browser.find_element_by_id("b-vesselFromDate")
         from_date_field.clear()
         from_date_field.send_keys(start_date)
         from_date_field.send_keys(Keys.RETURN)
-        to_date_field = \
-            browser.find_element_by_id("b-vesselToDate")
+        to_date_field = browser.find_element_by_id("b-vesselToDate")
         to_date_field.clear()
         to_date_field.send_keys(finish_date)
         to_date_field.send_keys(Keys.RETURN)
@@ -210,26 +210,31 @@ def do_query_mining(crawl_data: CrawlData):
     if browser is not None:
         browser.quit()
         filter_data(crawl_data)
-        export_crawled(crawl_data)
-
+        export_folder: str = str(pathlib.Path(__file__).parent.parent)
+        path_to_file: str = os.path.join(export_folder, 'pickle.dat')
+        export_crawled(crawl_data, path_to_file)
 
 
 def crawl_main() -> CrawlData:
     """ Performs crawling and data analysis.
     Returns crawled data.
     """
-    if os.path.isfile("pickle.dat"):
-        print ('read from pickle.dat')
-        crawl_data = import_crawled('pickle.dat')
+
+    folder_with_pickle: str = str(pathlib.Path(__file__).parent.parent)
+    path_to_pickle: str = os.path.join(folder_with_pickle, 'pickle.dat')
+
+    crawl_data: CrawlData
+    if os.path.isfile(path_to_pickle):
+        logging.info(f'Loading from {path_to_pickle}.')
+        crawl_data: CrawlData = import_crawled(path_to_pickle)
     else:
-        print ('create new CrawlData')
+        logging.info(f'Create new CrawlData.')
         crawl_data = CrawlData()
 
-    print ('vessel_info_done: ', crawl_data.vessel_info_done)
-    print ('last_vessel_index: ', crawl_data.last_vessel_index)
+    logging.info(f"Function crawl_main: vessel_info_done: {crawl_data.vessel_info_done}")
+    logging.info(f"Function crawl_main: last_vessel_index: {crawl_data.last_vessel_index}")
 
-    return crawl_data
     set_vessel_list(crawl_data)
     do_query_mining(crawl_data)
-    crawled_data_analysis(crawl_data)
+    crawled_data_analysis(crawl_data, False, False)
     return crawl_data

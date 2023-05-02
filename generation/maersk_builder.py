@@ -13,7 +13,9 @@ from typing import Set
 from typing import Optional
 
 import logging
+import pathlib
 import copy
+import os
 from collections import defaultdict
 from itertools import combinations
 from itertools import chain
@@ -276,7 +278,8 @@ class MaerskDataGenerator:
         Arguments:
             input_data: The generated-in-progress input data.
         """
-        self.geo_data = read_geodata("geography.txt")
+        geography_file_folder: str = str(pathlib.Path(__file__).parent.parent)
+        self.geo_data = read_geodata(os.path.join(geography_file_folder, "geography.txt"))
 
         port: InputData.Port
         for port in input_data.array_ports:
