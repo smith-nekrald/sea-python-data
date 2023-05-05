@@ -77,14 +77,13 @@ class MaerskDataGenerator:
         real_to_test_geo: Maps original mined geography into the geography index used in the experiment. This
             is required when original amount of geographies (continents) is 6, but in configuration, only two
             different geographies are allowed.
-        port_frequencies: List with tuples, each containing port name at the first place and amount of vessels
-            travelling through that port in the second place.
         selected_port_names: The list of the names relevant to the selected ports.
         selected_vessel_names: The set of vessel names relevant to the subset of the selected vessels.
         vessel2mapped_schedule: Maps vessel name to the schedule, where all ports outside the selected_port_names
             are replaced with some ports within selected_port_names.
         port_conversion: Maps port names outside the selected_port_names to the port names inside selected_port_names.
         port_name2id: Maps port name to the internal indexation.
+        continent_order: The order of continents subject to port-vessel frequency.
     """
     def __init__(self, config: GenerationConfig, crawled_data: CrawlData) -> None:
         """ Initializer method.
@@ -99,17 +98,18 @@ class MaerskDataGenerator:
         self.random_container: RandomContainer = RandomContainer(self.config)
         self.crawled_data: CrawlData = crawled_data
         self.starting_point: Optional[datetime] = None
-        self.geo_data: Dict[str, int] = dict()
+        geography_file_folder: str = str(pathlib.Path(__file__).parent.parent)
+        self.geo_data: Dict[str, int] = read_geodata(os.path.join(geography_file_folder, "geography.txt"))
         self.all_vessel_names: Set[str] = set()
         self.all_possible_port_names: Set[str] = set()
         self.vessels_in_port: Dict[str, Set[str]] = defaultdict(set)
         self.real_to_test_geo: List[Optional[int]] = list()
-        self.port_frequencies: List[Tuple[str, int]] = list()
         self.selected_port_names: List[str] = list()
         self.selected_vessel_names: Set[str] = set()
         self.vessel2mapped_schedule: Dict[str, List[ScheduleEntry]] = dict()
         self.port_conversion: Dict[str, str] = dict()
         self.port_name2id: Dict[str, int] = dict()
+        self.continent_order: List[int] = list()
 
     def make_input_data(self) -> InputData:
         """ Creates input data.
@@ -226,47 +226,45 @@ class MaerskDataGenerator:
             all_geo_set: Set[int] = set(range(max_geo_count))
             opt_score: Optional[int] = None
             opt_map: List[Optional[int]] = list(range(max_geo_count))
-            opt_lhs: Optional[int] = None
-            opt_rhs: Optional[int] = None
 
             # Iterate through two pivot geographies, which are to keep the way they originally are.
             # Then try to map the rest geographies in all possible ways. The mapping with the best
             # score is the final mapping.
-            idx_pivot_lhs: int; idx_pivot_rhs: int; idx: int; entry: int
-            for idx_pivot_lhs in range(max_geo_count):
-                for idx_pivot_rhs in range(idx_pivot_lhs + 1, max_geo_count):
-                    free_indices: List[int] = list(all_geo_set - {idx_pivot_rhs, idx_pivot_lhs})
+            idx: int; entry: int
+            idx_pivot_lhs: int = self.continent_order[0]
+            idx_pivot_rhs: int = self.continent_order[1]
 
-                    value_list: List[int] = list(range(len(free_indices)))
-                    # Creates iterable over all subsets from value_list.
-                    switch_iterable: Any = chain.from_iterable(
-                        combinations(value_list, idx) for idx in range(len(value_list) + 1))
+            free_indices: List[int] = list(all_geo_set - {idx_pivot_rhs, idx_pivot_lhs})
+            value_list: List[int] = list(range(len(free_indices)))
+            # Creates iterable over all subsets from value_list.
+            switch_iterable: Any = chain.from_iterable(
+                combinations(value_list, idx) for idx in range(len(value_list) + 1))
 
-                    # Iterates over each subset, which is switch_tuple.
-                    switch_tuple: Any
-                    for switch_tuple in switch_iterable:
-                        local_geo_map = [idx_pivot_rhs] * len(free_indices)
-                        item: int
-                        for item in switch_tuple:
-                            local_geo_map[item] = idx_pivot_rhs
+            # Iterates over each subset, which is switch_tuple.
+            switch_tuple: Any
+            for switch_tuple in switch_iterable:
+                local_geo_map = [idx_pivot_rhs] * len(free_indices)
+                item: int
+                for item in switch_tuple:
+                    local_geo_map[item] = idx_pivot_rhs
 
-                        candidate_map: List[int] = list(range(max_geo_count))
-                        for idx, entry in enumerate(free_indices):
-                            candidate_map[entry] = local_geo_map[idx]
+                candidate_map: List[int] = list(range(max_geo_count))
+                for idx, entry in enumerate(free_indices):
+                    candidate_map[entry] = local_geo_map[idx]
 
-                        score: int = self._compute_separation_score(
-                            input_data, candidate_map, idx_pivot_lhs, idx_pivot_rhs)
-                        if opt_score is None or score < opt_score:
-                            opt_score, opt_map, opt_lhs, opt_rhs = score, candidate_map, idx_pivot_lhs, idx_pivot_rhs
+                score: int = self._compute_separation_score(
+                    input_data, candidate_map, idx_pivot_lhs, idx_pivot_rhs)
+                if opt_score is None or score < opt_score:
+                    opt_score, opt_map = score, candidate_map
 
             # Now convert mapping into opt_lhs and opt_rhs to map
             # into 0 and 1, since only two geographies are considered.
             src_idx: int
             for src_idx in range(max_geo_count):
                 opt_dst: int = opt_map[src_idx]
-                if opt_dst == opt_lhs:
+                if opt_dst == idx_pivot_lhs:
                     opt_dst = 0
-                elif opt_dst == opt_rhs:
+                elif opt_dst == idx_pivot_rhs:
                     opt_dst = 1
                 else:
                     raise ValueError("Incorrect map!")
@@ -278,8 +276,6 @@ class MaerskDataGenerator:
         Arguments:
             input_data: The generated-in-progress input data.
         """
-        geography_file_folder: str = str(pathlib.Path(__file__).parent.parent)
-        self.geo_data = read_geodata(os.path.join(geography_file_folder, "geography.txt"))
 
         port: InputData.Port
         for port in input_data.array_ports:
@@ -340,7 +336,7 @@ class MaerskDataGenerator:
     def _prepare_port_stats(self) -> None:
         """ Prepares port-related statistics from crawled data. More precisely, gets all possible ports,
         computes port frequencies and selects the most frequent ports. Initializes the following class
-        attributes: all_vessel_names, all_possible_port_names, vessels_in_port, port_frequencies,
+        attributes: all_vessel_names, all_possible_port_names, vessels_in_port,
         selected_port_names.
         """
         logging.info("Getting all possible ports.")
@@ -360,19 +356,43 @@ class MaerskDataGenerator:
                 self.vessels_in_port[entry.port.lower()].add(vessel_name)
 
         logging.info("Computing port frequencies.")
-        self.port_frequencies = list()
+        port_frequencies = list()
         port_name: str; vessel_set: Set[str]
         for port_name, vessel_set in self.vessels_in_port.items():
-            self.port_frequencies.append((port_name, len(vessel_set)))
-        self.port_frequencies.sort(key=lambda element: -element[1])
+            port_frequencies.append((port_name, len(vessel_set)))
+        port_frequencies.sort(key=lambda element: element[1])
+
+        logging.info("Computing most frequent by geography.")
+        geo2frequent: Dict[int, List[str]] = defaultdict(list)
+        self.continent_order: List[int] = list()
+        for port_name in port_frequencies:
+            port_continent = self.geo_data[port_name[0]]
+            if port_continent not in self.continent_order:
+                self.continent_order.append(port_continent)
+            geo2frequent[port_continent].append(port_name)
 
         logging.info("Selecting the most frequent ports.")
-        ports_count: int = self.config.port_config.PORT_COUNT
-        self.selected_port_names = list()
+        cfg: GenerationConfig.PortGenerationConfig = self.config.port_config
+        geo_cnt: int = cfg.GEOGRAPHY_COUNT
 
-        idx_port: int
-        for idx_port in range(ports_count):
-            self.selected_port_names.append(self.port_frequencies[idx_port][0])
+        ports_count: int = self.config.port_config.PORT_COUNT
+        ports_count = min(ports_count, len(self.all_possible_port_names))
+
+        self.selected_port_names = list()
+        while len(self.selected_port_names) < ports_count:
+            init_index: int
+            for init_index in range(geo_cnt):
+                frequent_list = list()
+                order_index: int = init_index
+                while len(frequent_list) == 0:
+                    if order_index >= len(self.continent_order):
+                        break
+                    continent_index = self.continent_order[order_index]
+                    frequent_list = geo2frequent[continent_index]
+                    order_index += 1
+                if len(frequent_list) != 0:
+                    most_frequent = frequent_list.pop()[0]
+                    self.selected_port_names.append(most_frequent)
 
     def _prepare_vessel_stats(self) -> None:
         """ Prepares vessel-related stats from the crawled data. More precisely,
@@ -509,7 +529,7 @@ class MaerskDataGenerator:
             for index in range(1, len(path_nodes)):
                 assert(path_nodes[index - 1].real_time <= path_nodes[index].real_time)
             logging.info(f"Vessel {vessel_name}. Final datetime: {rhs_time}, Starting datetime: {lhs_time}")
-            assert (float((rhs_time - lhs_time).total_seconds()) / SECONDS_IN_DAY < self.config.event_config.TIME_MAX)
+            assert(float((rhs_time - lhs_time).total_seconds()) / SECONDS_IN_DAY < self.config.event_config.TIME_MAX)
             register_vessel(input_data, self.config, self.random_container, vessel)
 
             # Building vessel path from nodes.

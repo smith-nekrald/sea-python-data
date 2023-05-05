@@ -508,9 +508,6 @@ def adjust_hiring_costs_by_geography(input_data: InputData,
         used[to_port.id_] = True
 
 
-
-
-
 def compute_itinerary_costs(input_data: InputData,
                             config: GenerationConfig,
                             random_container: RandomContainer):
@@ -693,9 +690,7 @@ def compute_allotment_entries_containing_arc(input_data: InputData,
     for allotment_entry in input_data.array_allotment_entries:
         itinerary = allotment_entry.itinerary
         for arc in itinerary.ordered_arcs:
-            input_data.allotment_entries_containing_arc[arc.id_].append(
-                allotment_entry
-            )
+            input_data.allotment_entries_containing_arc[arc.id_].append(allotment_entry)
 
 
 def compute_allotment_entries_for_itinerary(input_data: InputData,
@@ -751,6 +746,7 @@ def compute_groups(input_data: InputData,
         for _ in range(group_size):
             group_allotment_ids.append(allotment_ids.pop())
         input_data.select_one_groups.append(group_allotment_ids)
+
 
 def compute_events(input_data: InputData,
                    config: GenerationConfig,
