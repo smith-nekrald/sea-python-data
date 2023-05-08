@@ -182,7 +182,7 @@ class GenerationConfig:
         """ Configures pricing and customer behavior.
 
         Attributes:
-            MAGIC_LINEAR_MULTIPLIER: Capacity multiplier for linear demand.
+            MAGIC_LINEAR_MULTIPLIER: Sensitivity multiplier for linear demand.
             COST_PER_MILE: Cost per mile, component in the price base.
             SPOT_SHOW_MIN_PROBA: Lower bound on show probability in spot market.
             SPOT_SHOW_MAX_PROBA: Upper bound on show probability in spot market.

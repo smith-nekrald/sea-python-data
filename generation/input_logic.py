@@ -650,8 +650,8 @@ def fill_allotment_entries(input_data: InputData,
             elif config.LONG_DEMAND_TYPE is DemandType.linear:
                 demand = demand_factory_method(
                     DemandType.linear,
-                    config.economic_config.MAGIC_LINEAR_MULTIPLIER * capacity_per_entry,
-                    (2. - config.economic_config.MAGIC_LINEAR_MULTIPLIER) * capacity_per_entry / inverse_sensitivity
+                    capacity_per_entry,
+                    - config.economic_config.MAGIC_LINEAR_MULTIPLIER * capacity_per_entry / inverse_sensitivity
                 )
             # Generating allotment entries.
             for _ in range(count):
@@ -877,8 +877,8 @@ def fill_spot_market_demand(input_data: InputData,
                 elif config.SPOT_DEMAND_TYPE is DemandType.linear:
                     event.demands.append(demand_factory_method(
                         DemandType.linear,
-                        config.economic_config.MAGIC_LINEAR_MULTIPLIER * capacity_for_event,
-                        (2. - config.economic_config.MAGIC_LINEAR_MULTIPLIER) * capacity_for_event / inverse_sensitivity
+                        capacity_for_event,
+                        - config.economic_config.MAGIC_LINEAR_MULTIPLIER * capacity_for_event / inverse_sensitivity
                     ))
 
 
