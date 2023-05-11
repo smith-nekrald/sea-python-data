@@ -644,14 +644,15 @@ def fill_allotment_entries(input_data: InputData,
             if config.LONG_DEMAND_TYPE is DemandType.exponential:
                 demand = demand_factory_method(
                     DemandType.exponential,
-                    capacity_per_entry,
-                    1. / inverse_sensitivity
+                    capacity_per_entry * math.exp(
+                        basic_price / (inverse_sensitivity * capacity_per_entry)),
+                    1 / (capacity_per_entry * inverse_sensitivity)
                 )
             elif config.LONG_DEMAND_TYPE is DemandType.linear:
                 demand = demand_factory_method(
                     DemandType.linear,
-                    capacity_per_entry,
-                    - config.economic_config.MAGIC_LINEAR_MULTIPLIER * capacity_per_entry / inverse_sensitivity
+                    capacity_per_entry + basic_price / inverse_sensitivity,
+                    - 1 / inverse_sensitivity
                 )
             # Generating allotment entries.
             for _ in range(count):
@@ -868,17 +869,21 @@ def fill_spot_market_demand(input_data: InputData,
                 k_geography_pricing = input_data.pricing_spot_geography_coefficient[source_port.geography][
                     destination_port.geography]
                 inverse_sensitivity = k_geography_pricing * itinerary.cost ** sensitivity_power
+                power_ratio = economic_config.COST_RATIO_POWER
+                basic_cost = itinerary.cost ** power_ratio
+                basic_price = basic_cost + inverse_sensitivity
                 if config.SPOT_DEMAND_TYPE is DemandType.exponential:
                     event.demands.append(demand_factory_method(
                         DemandType.exponential,
-                        capacity_for_event,
-                        1. / inverse_sensitivity
+                        capacity_for_event * math.exp(
+                            basic_price / (capacity_for_event * inverse_sensitivity)),
+                        1. / (capacity_for_event * inverse_sensitivity)
                     ))
                 elif config.SPOT_DEMAND_TYPE is DemandType.linear:
                     event.demands.append(demand_factory_method(
                         DemandType.linear,
-                        capacity_for_event,
-                        - config.economic_config.MAGIC_LINEAR_MULTIPLIER * capacity_for_event / inverse_sensitivity
+                        capacity_for_event + basic_price / inverse_sensitivity,
+                        - 1. / inverse_sensitivity
                     ))
 
 
