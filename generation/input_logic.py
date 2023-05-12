@@ -885,7 +885,7 @@ def fill_spot_market_demand(input_data: InputData,
                     event.demands.append(demand_factory_method(
                         DemandType.linear,
                         capacity_for_event * (2. + basic_cost/  (basic_price - basic_cost)),
-                        - capacity_for_event * (basic_price - basic_cost)))
+                        - capacity_for_event / (basic_price - basic_cost)))
 
 # Service functions.
 

@@ -240,4 +240,5 @@ def parse_arguments() -> argparse.Namespace:
 
 if __name__ == '__main__':
     args: argparse.Namespace = parse_arguments()
+    setup_logging(args.logging_dir, args.console_debug)
     main(args)
