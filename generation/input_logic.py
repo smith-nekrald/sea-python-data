@@ -1,4 +1,5 @@
 import math
+import logging
 import numpy as np
 
 from enum import Enum
@@ -8,7 +9,8 @@ from generation.input_data import InputData
 from generation.config import GenerationConfig
 from generation.random_container import RandomContainer
 from show_rate import ShowRate
-from demand import (DemandType, demand_factory_method)
+from demand import DemandType
+from demand import demand_factory_method
 
 
 # Naming for further easier class creation
@@ -515,6 +517,7 @@ def compute_itinerary_costs(input_data: InputData,
     Uses data computed by compute_arc_costs.
     """
     array_ports = input_data.array_ports
+    power_ratio = config.economic_config.COST_RATIO_POWER
     for itinerary in input_data.array_itineraries:
         source_port = array_ports[itinerary.ordered_arcs[0].from_node.port_id]
         destination_port = array_ports[itinerary.ordered_arcs[-1].to_node.port_id]
@@ -524,6 +527,8 @@ def compute_itinerary_costs(input_data: InputData,
         for arc in itinerary.ordered_arcs:
             itinerary.cost += arc.cost
             itinerary.empty_cost += arc.empty_cost
+        itinerary.cost = itinerary.cost ** power_ratio
+        itinerary.empty_cost = itinerary.cost ** power_ratio
 
 
 def compute_itinerary_decline_costs(input_data: InputData,
@@ -575,14 +580,13 @@ def fill_itinerary_spot_return_price(input_data: InputData,
     price customer paid at buying.
     """
     economic_config = config.economic_config
-    power_ratio = economic_config.COST_RATIO_POWER
     sensitivity_power = economic_config.SENSITIVITY_RATIO_POWER
     for itinerary in input_data.array_itineraries:
         source_port = input_data.array_ports[itinerary.ordered_arcs[0].from_node.port_id]
         destination_port = input_data.array_ports[itinerary.ordered_arcs[-1].to_node.port_id]
         k_geography = input_data.pricing_spot_geography_coefficient[source_port.geography][
             destination_port.geography]
-        basic_cost = itinerary.cost ** power_ratio
+        basic_cost = itinerary.cost
         inverse_sensitivity = k_geography * itinerary.cost ** sensitivity_power
         basic_price = basic_cost + inverse_sensitivity
         itinerary.return_price = economic_config.SPOT_RETURN_RATIO * basic_price
@@ -621,7 +625,6 @@ def fill_allotment_entries(input_data: InputData,
                            random_container: RandomContainer):
     """ Creates allotment entries and writes them to input_data."""
     rv_container = random_container.economic_rv_container
-    power_ratio = config.economic_config.COST_RATIO_POWER
     sensitivity_power = config.economic_config.SENSITIVITY_RATIO_POWER
     for itinerary in input_data.array_itineraries:
         # Amount of allotment entries for itinerary.
@@ -636,23 +639,22 @@ def fill_allotment_entries(input_data: InputData,
             k_geography_capacity = input_data.capacity_allotment_geography_coefficient[source_port.geography][
                 destination_port.geography]
             capacity_to_use = int(k_geography_capacity * itinerary.prepared_capacity + 1)
-            basic_cost = itinerary.cost ** power_ratio
+            basic_cost = itinerary.cost
             inverse_sensitivity = k_geography_pricing * itinerary.cost ** sensitivity_power
-            basic_price = basic_cost + inverse_sensitivity
             capacity_per_entry = int(capacity_to_use / count + 1)
+            basic_price = basic_cost + inverse_sensitivity * capacity_per_entry
             demand = None
             if config.LONG_DEMAND_TYPE is DemandType.exponential:
                 demand = demand_factory_method(
                     DemandType.exponential,
-                    capacity_per_entry * math.exp(
-                        basic_price / (inverse_sensitivity * capacity_per_entry)),
-                    1 / (capacity_per_entry * inverse_sensitivity)
+                    capacity_per_entry * math.exp(basic_price / (basic_price - basic_cost)),
+                    1. / (basic_price - basic_cost)
                 )
             elif config.LONG_DEMAND_TYPE is DemandType.linear:
                 demand = demand_factory_method(
                     DemandType.linear,
-                    capacity_per_entry + basic_price / inverse_sensitivity,
-                    - 1 / inverse_sensitivity
+                    capacity_per_entry * (2 + basic_cost / (basic_price - basic_cost)),
+                    - capacity_per_entry / (basic_price - basic_cost)
                 )
             # Generating allotment entries.
             for _ in range(count):
@@ -812,7 +814,8 @@ def compute_events(input_data: InputData,
     if config.USE_PRICING_STAGES:
         final_events = current_events
     else:
-        final_events = _perform_pricing_merge(input_data, config, random_container, current_events, pricing_stages)
+        final_events = _perform_pricing_merge(input_data, config, random_container,
+                current_events, pricing_stages)
     # Assign relative times.
     for index, event in enumerate(final_events):
         event.relative_time = index
@@ -858,34 +861,31 @@ def fill_spot_market_demand(input_data: InputData,
                 source_port = input_data.array_ports[itinerary.ordered_arcs[0].from_node.port_id]
                 destination_port = input_data.array_ports[itinerary.ordered_arcs[0].to_node.port_id]
                 # Capacity taken by event is proportional to event duration.
-                k_geography_capacity = input_data.capacity_spot_geography_coefficient[source_port.geography][
-                    destination_port.geography]
+                k_geography_capacity = input_data.capacity_spot_geography_coefficient[
+                        source_port.geography][destination_port.geography]
                 if config.USE_PRICING_STAGES:
                     capacity_for_event = int(itinerary.prepared_capacity * k_geography_capacity
                                          * event.pricing_durations[i] / pricing_duration + 1)
                 else:
                     capacity_for_event = int(itinerary.prepared_capacity * k_geography_capacity
                                          * event.duration / pricing_duration + 1)
-                k_geography_pricing = input_data.pricing_spot_geography_coefficient[source_port.geography][
-                    destination_port.geography]
+                k_geography_pricing = input_data.pricing_spot_geography_coefficient[
+                        source_port.geography][destination_port.geography]
                 inverse_sensitivity = k_geography_pricing * itinerary.cost ** sensitivity_power
-                power_ratio = economic_config.COST_RATIO_POWER
-                basic_cost = itinerary.cost ** power_ratio
-                basic_price = basic_cost + inverse_sensitivity
+                basic_cost = itinerary.cost
+                basic_price = basic_cost + capacity_for_event * inverse_sensitivity
+
                 if config.SPOT_DEMAND_TYPE is DemandType.exponential:
                     event.demands.append(demand_factory_method(
                         DemandType.exponential,
-                        capacity_for_event * math.exp(
-                            basic_price / (capacity_for_event * inverse_sensitivity)),
-                        1. / (capacity_for_event * inverse_sensitivity)
-                    ))
+                        capacity_for_event * math.exp(basic_price / (basic_price - basic_cost)),
+                        1. / (basic_price - basic_cost)))
+
                 elif config.SPOT_DEMAND_TYPE is DemandType.linear:
                     event.demands.append(demand_factory_method(
                         DemandType.linear,
-                        capacity_for_event + basic_price / inverse_sensitivity,
-                        - 1. / inverse_sensitivity
-                    ))
-
+                        capacity_for_event * (2. + basic_cost/  (basic_price - basic_cost)),
+                        - capacity_for_event * (basic_price - basic_cost)))
 
 # Service functions.
 
