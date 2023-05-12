@@ -68,7 +68,7 @@ def create_dataset(directory_path: str, memory_clean: bool=False) -> None:
         this_file_name = directory_path + "/market_" + test_suf
         next_file_name = directory_path + "/market_" + test_suffix_format.format(i + 1)
         if os.path.exists(this_file_name) and os.path.exists(next_file_name):
-            print("Ignoring: ", this_file_name)
+            logging.info("Ignoring: ", this_file_name)
             continue
         market_data = create_market_data(input_data, make_cleaning=memory_clean)
         write_market_data(market_data, directory_path + "/market_" + test_suf)

@@ -1,9 +1,9 @@
-
-from random_variable import (
-    PoissonDistribution, NormalDistribution, ConstantDistribution,
-    UniformContinuousDistribution,
-    UniformDiscreteDistribution, BinomialDistribution
-)
+from random_variable import PoissonDistribution
+from random_variable import NormalDistribution
+from random_variable import ConstantDistribution
+from random_variable import UniformContinuousDistribution
+from random_variable import UniformDiscreteDistribution
+from random_variable import BinomialDistribution
 
 
 class RandomBuilder:

@@ -55,6 +55,7 @@ from generation.input_logic import register_node
 from generation.input_logic import register_path
 from generation.input_logic import make_arcs_from_nodes
 
+
 def process_itineraries(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     fill_lease_cost(input_data, config, random_container)
     logging.info("Finished fill_lease_cost")

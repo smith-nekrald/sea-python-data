@@ -182,7 +182,6 @@ class GenerationConfig:
         """ Configures pricing and customer behavior.
 
         Attributes:
-            LINEAR_MULTIPLIER: Sensitivity multiplier for linear demand.
             COST_PER_MILE: Cost per mile, component in the price base.
             SPOT_SHOW_MIN_PROBA: Lower bound on show probability in spot market.
             SPOT_SHOW_MAX_PROBA: Upper bound on show probability in spot market.
@@ -207,7 +206,6 @@ class GenerationConfig:
         """
         def __init__(self) -> None:
             """ Initialization method. """
-            self.LINEAR_MULTIPLIER: float = 3.1
             self.COST_PER_MILE: float = 30.0
             self.SPOT_SHOW_MIN_PROBA: float = 0.8
             self.SPOT_SHOW_MAX_PROBA: float = 0.95
@@ -232,7 +230,6 @@ class GenerationConfig:
 
         def restore_types(self) -> None:
             """ Method to restore attribute types. """
-            self.LINEAR_MULTIPLIER = float(self.LINEAR_MULTIPLIER)
             self.COST_PER_MILE = float(self.COST_PER_MILE)
             self.SPOT_SHOW_MIN_PROBA = float(self.SPOT_SHOW_MIN_PROBA)
             self.SPOT_SHOW_MAX_PROBA = float(self.SPOT_SHOW_MAX_PROBA)

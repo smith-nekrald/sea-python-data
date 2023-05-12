@@ -125,7 +125,7 @@ def register_itinerary(input_data: InputData,
     Consistent when arc is already registered.
     """
     if itinerary.id_ is None:
-        print("register itinerary {0} called".format(len(input_data.array_itineraries)))
+        logging.info("register itinerary {0} called".format(len(input_data.array_itineraries)))
         for arc in itinerary.ordered_arcs:
             register_arc(input_data, config, random_container, arc)
     _register_object_routine(input_data, config, random_container,
@@ -140,7 +140,7 @@ def register_allotment_entry(input_data: InputData,
     Calls register_itinerary if id for allotment entry is not assigned.
     """
     if allotment_entry.id_ is None:
-        print("register allotment_entry {0} called; for itinerary {1}".format(
+        logging.info("register allotment_entry {0} called; for itinerary {1}".format(
             len(input_data.array_allotment_entries), allotment_entry.itinerary.id_))
         register_itinerary(input_data, config, random_container, allotment_entry.itinerary)
     _register_object_routine(input_data, config, random_container,
@@ -156,7 +156,7 @@ def register_allotment(input_data: InputData,
     Calls register_allotment_entry if id is not assigned.
     """
     if allotment.id_ is None:
-        print("register allotment {0} is called".format(len(input_data.array_allotments)))
+        logging.info("register allotment {0} is called".format(len(input_data.array_allotments)))
         for entry in allotment.entries:
             register_allotment_entry(input_data, config, random_container, entry)
     _register_object_routine(input_data, config, random_container,

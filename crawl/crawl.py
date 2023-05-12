@@ -14,9 +14,14 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-from crawl.maersk_data import (CrawlData, ScheduleEntry, export_crawled,
-                               filter_data, import_crawled, crawled_data_analysis)
-from crawl.table import extract_array_from_table, extract_dict_from_table
+from crawl.maersk_data import CrawlData
+from crawl.maersk_data import ScheduleEntry
+from crawl.maersk_data import export_crawled
+from crawl.maersk_data import filter_data
+from crawl.maersk_data import import_crawled
+from crawl.maersk_data import crawled_data_analysis
+from crawl.table import extract_array_from_table
+from crawl.table import extract_dict_from_table
 
 
 # The following names were not found during execution,
@@ -47,7 +52,7 @@ def set_vessel_list(crawl_data: CrawlData):
 
     PhantomJS required to be installed.
     """
-    print("Started getting vessel list...")
+    logging.info("Started getting vessel list...")
     if not crawl_data.vessel_info_done:
         browser = webdriver.PhantomJS()
         url_vessel_list = 'https://www.maerskline.com/en-ca/social/vessel-overview'
@@ -60,16 +65,16 @@ def set_vessel_list(crawl_data: CrawlData):
         crawl_data.vessel_field_names, crawl_data.array_vessel_data = extract_array_from_table(tables[0])
         crawl_data.vessel_info_done = True
         export_crawled(crawl_data)
-        print("Done: obtained vessel list.")
+        logging.info("Done: obtained vessel list.")
     else:
-        print("Done: no need to get vessel list.")
+        logging.info("Done: no need to get vessel list.")
 
 
 def do_parse_query(crawl_data: CrawlData, ship_data, page_source):
     """ Parses result of single query.
     Writes information to crawl_data.
     """
-    print("Entered into parsing query...")
+    logging.info("Entered into parsing query...")
     soup = BeautifulSoup(page_source, "lxml")
     tables = soup.findAll('table')
     imo_vessel_number = ship_data[1]
@@ -91,9 +96,9 @@ def do_parse_query(crawl_data: CrawlData, ship_data, page_source):
         extended_vessel_data = extract_dict_from_table(vessel_info_table)
         if len(extended_vessel_data) > 0 or imo_vessel_number not in crawl_data.dict_vessel_data:
             crawl_data.dict_vessel_data[imo_vessel_number] = extended_vessel_data
-        print("Done parsing query!")
+        logging.info("Done parsing query!")
     else:
-        print("Nothing to parse for current query!")
+        logging.info("Nothing to parse for current query!")
 
 
 def init_vessel_name(browser, ship_name):
@@ -101,7 +106,7 @@ def init_vessel_name(browser, ship_name):
             'https://my.maerskline.com/schedules/vessel'
     """
 
-    print("Started init for vessel with name: " + ship_name + ".")
+    logging.info("Started init for vessel with name: " + ship_name + ".")
     browser.get('https://my.maerskline.com/schedules/vessel')
     action = webdriver.ActionChains(browser)
     action.move_to_element(
@@ -116,14 +121,14 @@ def init_vessel_name(browser, ship_name):
             EC.presence_of_element_located(
                 (By.ID, "select2-result-label-2")))
     entry.send_keys(Keys.RETURN)
-    print("Finished vessel initialization.")
+    logging.info("Finished vessel initialization.")
 
 
 def init_dates(browser, ship_name, start_date, finish_date, except_count=0):
     """ Initializes dates in browser. Calls init_vessel_name with parameters browser, ship_name.
     Uses dirty exception hack to break anti-crawling protection.
     """
-    print("Start initializing dates.")
+    logging.info("Start initializing dates.")
     time.sleep(1)
     try:
         init_vessel_name(browser, ship_name)
@@ -146,11 +151,11 @@ def init_dates(browser, ship_name, start_date, finish_date, except_count=0):
     except:
         if except_count > 20:
             raise RuntimeError("Exception for init_dates repeated for 20 times.")
-        print("Exception. Try to redo initializing dates.")
+        logging.info("Exception. Try to redo initializing dates.")
         time.sleep(20)
         init_dates(browser, ship_name, start_date, finish_date, except_count + 1)
 
-    print("Finished initializing dates.")
+    logging.info("Finished initializing dates.")
 
 
 def do_query_mining(crawl_data: CrawlData):
@@ -160,7 +165,7 @@ def do_query_mining(crawl_data: CrawlData):
     After each vessel is processed, performs pickling
     via export_crawled.
     """
-    print("Entered Mining Stage...")
+    logging.info("Entered Mining Stage...")
     last_vessel_index = crawl_data.last_vessel_index
     array_vessel_data = crawl_data.array_vessel_data
 
@@ -171,7 +176,7 @@ def do_query_mining(crawl_data: CrawlData):
     query_count = 0
     browser = None
     for ship_index in range(last_vessel_index + 1, len(array_vessel_data)):
-        print("Processing ship index = " + str(1 + ship_index) + " of " + str(len(array_vessel_data)) + "...")
+        logging.info("Processing ship index = " + str(1 + ship_index) + " of " + str(len(array_vessel_data)) + "...")
         if browser is None:
             browser = webdriver.Firefox()
 
@@ -179,22 +184,22 @@ def do_query_mining(crawl_data: CrawlData):
         query_count += 1
         update_count = 5
         if query_count == update_count:
-            print("Time to pause browser...")
+            logging.info("Time to pause browser...")
             query_count = 0
             time.sleep(10)
             browser.get('https://my.maerskline.com/schedules/vessel')
-            print("Browser started again. ")
+            logging.info("Browser started again. ")
 
         # Actions for setting ship name.
         ship_data = array_vessel_data[ship_index]
-        print(ship_data)
+        logging.info(f"Ship Data: {ship_data}.")
         ship_name = ship_data[0]
 
         if ship_name in mapped_names:
             ship_name = mapped_names[ship_name]
 
         if ship_name in ignored_names:
-            print("Ship with name: " + ship_name + " is ignored.")
+            logging.info("Ship with name: " + ship_name + " is ignored.")
             continue
 
         for index in range(0, len(dates) - 1):
@@ -206,7 +211,7 @@ def do_query_mining(crawl_data: CrawlData):
         # Doing data backup.
         crawl_data.last_vessel_index = ship_index
         export_crawled(crawl_data)
-        print("Processing for ship index = " + str(ship_index + 1) + " is done.")
+        logging.info("Processing for ship index = " + str(ship_index + 1) + " is done.")
     if browser is not None:
         browser.quit()
         filter_data(crawl_data)

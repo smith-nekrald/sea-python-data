@@ -1,6 +1,7 @@
 from generation.input_data import InputData
 from show_rate import ShowRate
-from demand import DemandType, demand_factory_method
+from demand import DemandType
+from demand import demand_factory_method
 
 # IO-related functions.
 

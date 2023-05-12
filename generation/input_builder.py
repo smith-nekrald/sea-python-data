@@ -97,7 +97,7 @@ def process_schedules_cycles_debug(input_data: InputData, config: GenerationConf
                                    random_container: RandomContainer, cycle_count: int):
 
     fill_schedules_cycles_debug(input_data, config, random_container, cycle_count)
-    print("Finished fill_schedules_cycle_debug")
-    print("Finished process_schedules_cycles_debug")
+    logging.info("Finished fill_schedules_cycle_debug")
+    logging.info("Finished process_schedules_cycles_debug")
 
 
