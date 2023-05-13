@@ -6,3 +6,4 @@ backup
 *.already
 *.done
 .idea
+docs/build
