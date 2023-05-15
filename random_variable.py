@@ -25,15 +25,6 @@ class RandomVariable:
     def variance(self):
         pass
 
-    def quantile(self):
-        raise NotImplementedError("Not implemented")
-
-    def pdf(self, x):
-        raise NotImplementedError("Not implemented")
-
-    def cdf(self, x):
-        raise NotImplementedError("Not implemented")
-
 
 class PoissonDistribution(RandomVariable):
 

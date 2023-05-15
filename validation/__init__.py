@@ -1,3 +1,11 @@
+""" Implements methods for making MarketData and corresponding IO.
+MarketData entity corresponds to a single sampled evaluation trajectory.
+"""
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
+
 import sys
 import pathlib
 

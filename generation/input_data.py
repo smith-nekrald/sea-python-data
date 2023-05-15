@@ -17,6 +17,7 @@ from typing import Set
 from enum import Enum
 from demand import AbstractDemand
 from show_rate import ShowRate
+from random_variable import RandomVariable
 
 
 class InputData:
@@ -404,7 +405,7 @@ class InputData:
             self.product_amount: Optional[int] = None
             self.cancellation_price: Optional[float] = None
             self.price: Optional[float] = None
-            self.show_rv: Optional[ShowRate] = None
+            self.show_rv: Optional[RandomVariable] = None
 
         def __str__(self) -> str:
             """ Creates string representation of the most important attributes.
