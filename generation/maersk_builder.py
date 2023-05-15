@@ -45,7 +45,7 @@ from generation.common_builder import process_allotments
 def read_geodata(file_name: str) -> Dict[str, int]:
     """ Reads geographical data from file.
 
-    Arguments:
+    Args:
         file_name: The file with geographical information.
 
     Returns:
@@ -88,7 +88,7 @@ class MaerskDataGenerator:
     def __init__(self, config: GenerationConfig, crawled_data: CrawlData) -> None:
         """ Initializer method.
 
-        Arguments:
+        Args:
             config: Generation configuration.
             crawled_data: The data crawled from Maersk website.
         """
@@ -163,7 +163,7 @@ class MaerskDataGenerator:
     def _get_geography_type(self, port_name: str) -> int:
         """ Retrieve dataset-specific geography type by port name.
 
-        Arguments:
+        Args:
             port_name: The name of the port to process.
 
         Returns:
@@ -176,7 +176,7 @@ class MaerskDataGenerator:
         """ Computes the separation score. This score is needed to select the optimal
         geography conversion map.
 
-        Arguments:
+        Args:
             input_data: The generated-in-progress input data.
             candidate_map: The conversion map to evaluate.
             pivot_lhs_geo: One of the two pivoting geographies (which are not mapped).
@@ -205,7 +205,7 @@ class MaerskDataGenerator:
         """ Finds optimal geography type mapping. If not all continents are available,
         computes the optimal mapping that minimizes separation score.
 
-        Arguments:
+        Args:
             input_data: The generated-in-progress input data.
         """
 
@@ -273,7 +273,7 @@ class MaerskDataGenerator:
     def _fill_geography(self, input_data: InputData) -> None:
         """ Fills geography in the freshly generated-in-progress input data.
 
-        Arguments:
+        Args:
             input_data: The generated-in-progress input data.
         """
 
@@ -303,7 +303,7 @@ class MaerskDataGenerator:
     def _correct_schedule(self, raw_schedule: List[ScheduleEntry]) -> List[ScheduleEntry]:
         """ Corrects vessel schedule, in case some problems have appeared inside.
 
-        Arguments:
+        Args:
             raw_schedule: The schedule to check or fix.
 
         Returns:
@@ -462,7 +462,7 @@ class MaerskDataGenerator:
     def _build_ports(self, input_data: InputData) -> None:
         """Provides input data with ports.
 
-        Arguments:
+        Args:
             input_data: The created-in-progress input data to fill with ports.
         """
         logging.info("Building ports.")
@@ -477,7 +477,7 @@ class MaerskDataGenerator:
     def _build_vessels_nodes_arcs_paths(self, input_data: InputData) -> None:
         """ Provides input data with vessels, nodes, arcs and paths.
 
-        Arguments:
+        Args:
             input_data: The created-in-progress input data to fill with vessels, nodes, arcs and paths.
         """
         logging.info("Building vessels. ")
@@ -541,7 +541,7 @@ class MaerskDataGenerator:
     def _process_ports_vessels_nodes_arcs_paths(self, input_data: InputData) -> None:
         """ Fills input data with ports, vessels, nodes, arcs and paths.
 
-        Arguments:
+        Args:
             input_data: The generated-in-progress input data to fill with ports, vessels, nodes, arcs and paths.
         """
         self._prepare_port_stats()

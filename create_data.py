@@ -30,7 +30,7 @@ def set_flag_done(done_path: str) -> None:
     """ Creates a file indicating that the algorithm has already executed in corresponding directory,
     so that no need to execute the code again.
 
-    Arguments:
+    Args:
         done_path: The path of the indicating file.
     """
     with open(done_path, "w") as file_done:
@@ -181,7 +181,7 @@ def main(args):
 def setup_logging(logging_directory: str, console_debug: bool) -> None:
     """ Setups general logging.
 
-    Arguments:
+    Args:
         logging_directory: Directory to store log files.
         console_debug: If console should output debug
             information (INFO by default).

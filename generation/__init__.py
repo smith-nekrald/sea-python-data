@@ -1,4 +1,7 @@
-""" This module is responsible for data generation. """
+""" This module is responsible for data generation.
+The main structure for filling is InputData, introduced in input_data.py.
+Generation configuration is described in config.py.
+"""
 
 import sys
 import pathlib

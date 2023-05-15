@@ -303,7 +303,7 @@ class GenerationConfig:
 def _print_matrix(matrix: List[List[Any]], name: str, output_file: TextIO) -> None:
     """ Auxiliary function to print 2-dimensional matrix.
 
-    Arguments:
+    Args:
          matrix: The matrix to print. Square matrices are expected.
          name: The title to print before printing matrix.
          output_file: The file to print the matrix into.
@@ -321,7 +321,7 @@ def _print_matrix(matrix: List[List[Any]], name: str, output_file: TextIO) -> No
 def write_config(config: GenerationConfig, file_address: str) -> None:
     """ Writes generation config to a file specified by file_address.
 
-    Arguments:
+    Args:
         config: Generation configuration.
         file_address: The address of file to export.
     """
@@ -357,7 +357,7 @@ def write_config(config: GenerationConfig, file_address: str) -> None:
 def _read_str_config(input_file: TextIO, config_type: Type[Any]) -> Any:
     """ Reads sub-config. The read values are stored in string format.
 
-    Arguments:
+    Args:
         input_file: The file to read config from.
         config_type: The type of config read.
 
@@ -377,7 +377,7 @@ def _read_str_config(input_file: TextIO, config_type: Type[Any]) -> Any:
 def _read_demand_type(input_file: TextIO) -> Literal[DemandType.linear, DemandType.exponential]:
     """ Reads demand type.
 
-    Arguments:
+    Args:
         input_file: Input file to read from.
 
     Returns:
@@ -395,7 +395,7 @@ def _read_demand_type(input_file: TextIO) -> Literal[DemandType.linear, DemandTy
 def _read_matrix(input_file: TextIO) -> List[List[float]]:
     """ Reads square float matrix.
 
-    Arguments:
+    Args:
         input_file: The file to read from.
 
     Returns:
@@ -416,7 +416,7 @@ def _read_matrix(input_file: TextIO) -> List[List[float]]:
 def read_config(file_address: str) -> GenerationConfig:
     """ Reads generation config from the file available at file_address.
 
-    Arguments:
+    Args:
         file_address: The address of file to read from.
 
     Returns:

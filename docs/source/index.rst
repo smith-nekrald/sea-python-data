@@ -7,7 +7,7 @@ Welcome to Sea Cargo - Data Generation's documentation!
 =======================================================
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 4
    :caption: Contents:
 
 

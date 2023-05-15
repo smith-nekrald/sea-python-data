@@ -548,9 +548,9 @@ def compute_itinerary_structure(input_data: InputData,
     itineraries containing arc. Writes all this to input_data.
     """
     array_arcs = input_data.array_arcs
-    input_data.itineraries_from_arc = [[] for _ in range(len(array_arcs))]
-    input_data.itineraries_to_arc = [[] for _ in range(len(array_arcs))]
-    input_data.itineraries_containing_arc = [[] for _ in range(len(array_arcs))]
+    input_data.itineraries_from_arc = [list() for _ in range(len(array_arcs))]
+    input_data.itineraries_to_arc = [list() for _ in range(len(array_arcs))]
+    input_data.itineraries_containing_arc = [list() for _ in range(len(array_arcs))]
     for itinerary in input_data.array_itineraries:
         initial_arc = itinerary.ordered_arcs[0]
         input_data.itineraries_from_arc[initial_arc.id_].append(itinerary)
@@ -741,7 +741,7 @@ def compute_groups(input_data: InputData,
     allotment_ids = list(range(len(input_data.array_allotments)))
     np.random.shuffle(allotment_ids)
     economic_rv_container = random_container.economic_rv_container
-    input_data.select_one_groups = []
+    input_data.select_one_groups = list()
     while len(allotment_ids) > 0:
         group_size = economic_rv_container.group_size_rv.generate()
         group_size = min(group_size, len(allotment_ids))
