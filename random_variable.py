@@ -1,10 +1,12 @@
+from typing import Union
+from typing import Any
+
 from abc import ABCMeta
 from abc import abstractmethod
 
 import numpy as np
 
 
-# TODO:nekradl@gmail.com
 class RandomVariable:
     __metaclass__ = ABCMeta
 
@@ -137,3 +139,7 @@ class BinomialDistribution(RandomVariable):
 
     def __repr__(self):
         return self.__str__()
+
+
+RandomType = Union[RandomVariable, BinomialDistribution, PoissonDistribution, NormalDistribution,
+                   UniformContinuousDistribution, UniformDiscreteDistribution, ConstantDistribution]

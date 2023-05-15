@@ -138,12 +138,7 @@ class InputData:
             return self.__str__()
 
     class NodeType(Enum):
-        """ Enumerates Node Types.
-
-        Attributes:
-            arrival: Arrival node.
-            departure: Departure node.
-        """
+        """ Enumerates Node Types. """
         arrival: str = 'NodeType.arrival'
         departure: str = 'NodeType.departure'
 
@@ -228,13 +223,7 @@ class InputData:
             return self.__str__()
 
     class ArcType(Enum):
-        """ Enumeration for Arc Types.
-
-        Attributes:
-            reload: Defines reloading arc.
-            wait: Defines waiting in port arc.
-            travel: Defines traveling-on-ship arc.
-        """
+        """ Enumeration for Arc Types. """
         reload: str = 'ArcType.reload'
         wait: str = 'ArcType.wait'
         travel: str = 'ArcType.travel'
@@ -485,13 +474,7 @@ class InputData:
             return self.__str__()
 
     class EventType(Enum):
-        """ Enumeration for the event type.
-
-        Attributes:
-            pricing: Represents pricing event.
-            arrival: Represents arrival event.
-            cutoff: Represents cutoff event.
-        """
+        """ Enumeration for the event type. """
         pricing: str = 'EventType.pricing'
         arrival: str = 'EventType.arrival'
         cutoff: str = 'EventType.cutoff'
