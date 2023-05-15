@@ -1,14 +1,13 @@
 from typing import Union
 from typing import Any
 
-from abc import ABCMeta
+from abc import ABC
 from abc import abstractmethod
 
 import numpy as np
 
 
-class RandomVariable:
-    __metaclass__ = ABCMeta
+class RandomVariable(ABC):
 
     def __init__(self):
         pass
