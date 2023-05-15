@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
 
+""" Entry point for data generation. Parses CLI arguments and decides on the further functions to call. """
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
+
 from typing import List
 from typing import Optional
 from typing import Tuple
@@ -17,12 +23,10 @@ from demand import DemandType
 from generation.input_data import InputData
 from generation.input_builder import generate_input_data
 from generation.input_io import write_input_data
-from generation.input_io import read_input_data
 from generation.config import write_config
 from generation.config import read_config
 from generation.config import GenerationConfig
 from validation.market_data import create_market_data
-from validation.market_data import read_market_data
 from validation.market_data import write_market_data
 from validation.market_data import MarketData
 
@@ -30,8 +34,8 @@ import numpy as np
 
 
 def set_flag_done(done_path: str) -> None:
-    """ Creates a file indicating that the algorithm has already executed in corresponding directory,
-    so that no need to execute the code again.
+    """ Creates a file indicating that the algorithm has already executed
+    in corresponding directory, so that no need to execute the code again.
 
     Args:
         done_path: The path of the indicating file.
@@ -41,6 +45,13 @@ def set_flag_done(done_path: str) -> None:
 
 
 def create_dataset(directory_path: str, memory_clean: bool = False) -> None:
+    """ Creates dataset specified in directory_path.
+
+    Args:
+        directory_path: The path to the directory.
+        memory_clean: If true, memory management is more effective.
+            Helps with large data generation jobs and small RAM amount.
+    """
     done_path: str = os.path.join(directory_path, "done.already")
     if os.path.isfile(done_path):
         return
@@ -64,6 +75,7 @@ def create_dataset(directory_path: str, memory_clean: bool = False) -> None:
     input_data.clean_helping_information()
     write_input_data(input_data, directory_path + "/input.txt")
 
+    ind: int
     for ind in range(config.SAMPLES_COUNT):
         np.random.seed(init_seed + ind)
         random.seed(init_seed + ind)
@@ -82,6 +94,12 @@ def create_dataset(directory_path: str, memory_clean: bool = False) -> None:
 
 
 def prepare_directory(directory_path: str, default_config: Optional[GenerationConfig]) -> None:
+    """ Prepares directory for data generation.
+
+    Args:
+        directory_path: The path to directory.
+        default_config: The default data generation configuration structure.
+    """
     if not os.path.exists(directory_path):
         os.makedirs(directory_path)
     config_path: str = directory_path + "/config.txt"
@@ -92,12 +110,18 @@ def prepare_directory(directory_path: str, default_config: Optional[GenerationCo
 
 
 class DatasetType(Enum):
+    """ Enumerates dataset types. Data is supposed to have tiny, small or medium size. """
     tiny: str = "DatasetType.tiny"
     medium: str = "DatasetType.medium"
     small: str = "DatasetType.small"
 
 
-def main(args) -> None:
+def main(args: argparse.Namespace) -> None:
+    """ Main entry point for dataset generation.
+
+    Args:
+        args: Parsed CLI arguments.
+    """
     root_dir: str = args.rootdir
     address_default_config: str = root_dir + '/default_config.txt'
     default_config: GenerationConfig = read_config(address_default_config)
@@ -235,6 +259,11 @@ def setup_logging(logging_directory: str, console_debug: bool) -> None:
 
 
 def parse_arguments() -> argparse.Namespace:
+    """ Specifies CLI arguments and parses them.
+
+    Returns:
+        The parsed CLI arguments.
+    """
     description: str = "Creates datasets for testing purposes."
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description)
     parser.add_argument("-s", "--size", type=str, default=None, help="(tiny|small|medium)")
