@@ -100,7 +100,7 @@ class NormalDistribution(RandomVariable):
     """ Random Variable with Normal Distribution.
 
     Attributes:
-        mean: The mean value.
+        mean_: The mean value.
         std: The standard deviation.
     """
     def __init__(self, var_mean: float, var_std: float) -> None:
@@ -111,7 +111,7 @@ class NormalDistribution(RandomVariable):
             var_std: Standard deviation of random variable.
         """
         super().__init__()
-        self.mean: float = var_mean
+        self.mean_: float = var_mean
         self.std: float = var_std
 
     def mean(self) -> float:
@@ -120,7 +120,7 @@ class NormalDistribution(RandomVariable):
         Returns:
             The computed mean value.
         """
-        return self.mean
+        return self.mean_
 
     def generate(self) -> float:
         """ Samples random variable realization.
@@ -128,7 +128,7 @@ class NormalDistribution(RandomVariable):
         Returns:
             The sampled realization.
         """
-        return np.random.normal(self.mean, self.std)
+        return np.random.normal(self.mean_, self.std)
 
     def variance(self) -> float:
         """ Computes distribution variance.
