@@ -165,8 +165,8 @@ class GenerationConfig:
         def restore_types(self) -> None:
             """ Restores attribute types."""
             self.VESSEL_COUNT = int(self.VESSEL_COUNT)
-            self.MIN_CIRCLE_LEN  = int(self.MIN_CIRCLE_LEN)
-            self.MAX_CIRCLE_LEN  = int(self.MAX_CIRCLE_LEN)
+            self.MIN_CIRCLE_LEN = int(self.MIN_CIRCLE_LEN)
+            self.MAX_CIRCLE_LEN = int(self.MAX_CIRCLE_LEN)
             self.MIN_TEU_SIZE = int(self.MIN_TEU_SIZE)
             self.MAX_TEU_SIZE = int(self.MAX_TEU_SIZE)
             self.SINGLE_PERIOD = int(self.SINGLE_PERIOD)
@@ -394,17 +394,19 @@ def write_config(config: GenerationConfig, file_address: str) -> None:
                 print(key, value, file=output_file)
 
 
-def _read_str_config(input_file: TextIO, config_type: Type[Any]) -> Any:
+def _read_str_config(input_file: TextIO, config_type: Type[Any], config_name: str) -> Any:
     """ Reads sub-config. The read values are stored in string format.
 
     Args:
         input_file: The file to read config from.
         config_type: The type of config read.
+        config_name: The name of config in the export.
 
     Returns:
         The freshly read config. The read values are stored in string format.
     """
     line_config: List[str] = input_file.readline().split()
+    assert line_config[0] == config_name, f"Error while reading config: {config_name}!"
     values_count: int = int(line_config[1])
     config: Any = config_type()
     idx: int
@@ -486,23 +488,23 @@ def read_config(file_address: str) -> GenerationConfig:
         config.CAPACITY_SPOT_GEOGRAPHY_COEFF = _read_matrix(input_file)
         config.CAPACITY_LONG_GEOGRAPHY_COEFF = _read_matrix(input_file)
         port_config: GenerationConfig.PortGenerationConfig = _read_str_config(
-            input_file, GenerationConfig.PortGenerationConfig)
+            input_file, GenerationConfig.PortGenerationConfig, "PortConfig")
         port_config.restore_types()
         config.port_config = port_config
         vessel_config: GenerationConfig.VesselGenerationConfig = _read_str_config(
-            input_file, GenerationConfig.VesselGenerationConfig)
+            input_file, GenerationConfig.VesselGenerationConfig, "VesselConfig")
         vessel_config.restore_types()
         config.vessel_config = vessel_config
         economic_config: GenerationConfig.EconomicConfig = _read_str_config(
-            input_file, GenerationConfig.EconomicConfig)
+            input_file, GenerationConfig.EconomicConfig, "EconomicConfig")
         economic_config.restore_types()
         config.economic_config = economic_config
         event_config: GenerationConfig.EventConfig = _read_str_config(
-            input_file, GenerationConfig.EventConfig)
+            input_file, GenerationConfig.EventConfig, "EventConfig")
         event_config.restore_types()
         config.event_config = event_config
         nonstationary_config: GenerationConfig.NonstationaryConfig = _read_str_config(
-            input_file, GenerationConfig.NonstationaryConfig)
+            input_file, GenerationConfig.NonstationaryConfig, "NonstationaryConfig")
         nonstationary_config.restore_types()
         config.nonstationary_config = nonstationary_config
     return config
