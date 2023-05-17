@@ -33,6 +33,7 @@ from generation.input_logic import compute_itinerary_decline_costs
 from generation.input_logic import compute_pricing_event_durations
 from generation.input_logic import fill_spot_market_demand
 from generation.input_logic import fill_itinerary_spot_return_price
+from generation.input_logic import apply_demand_drift
 
 
 def process_itineraries(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
@@ -113,5 +114,6 @@ def process_events(input_data: InputData, config: GenerationConfig, random_conta
         compute_pricing_event_durations(input_data, config, random_container)
         logging.info("Finished compute_event_durations.")
     fill_spot_market_demand(input_data, config, random_container)
+    apply_demand_drift(input_data, config, random_container)
     logging.info("Finished fill_spot_market_demand.")
     logging.info("Finished process_events.")

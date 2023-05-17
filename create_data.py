@@ -267,13 +267,13 @@ def parse_arguments() -> argparse.Namespace:
     description: str = "Creates datasets for testing purposes."
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description)
     parser.add_argument("-s", "--size", type=str, default=None, help="(tiny|small|medium)")
-    parser.add_argument("-r", "--rootdir", default="../presets",
+    parser.add_argument("-r", "--rootdir", default="experiment/datasets",
                         help='Root directory to generate test datasets, or to use available preset configurations.')
     parser.add_argument("-t", "--testdir", default=None,
                         help="Path to a directory with a single test config to generate a particular test.")
     parser.add_argument("-m", "--memory-tricks", action="store_true",
                         help="Whether to perform memory management during test generation. ")
-    parser.add_argument("-l", "--logging-dir", default=".../presets/logs/",
+    parser.add_argument("-l", "--logging-dir", default="experiment/logs/",
                         help="Directory to store logs.")
     parser.add_argument("-c", "--console-debug", action="store_true",
                         help="If set, outputs debug-level logging to console. ")

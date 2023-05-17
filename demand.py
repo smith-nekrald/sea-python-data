@@ -31,6 +31,11 @@ class DemandType(Enum):
 class AbstractDemand(ABC):
     """ Abstract demand class. When supplied price to the get_rv method, should
     return corresponding random variable. """
+
+    def __init__(self, type_: DemandType) -> None:
+        """ TODO(@nekrald): Documentation."""
+        self.type_: DemandType = type_
+
     @abstractmethod
     def get_rv(self, price: float) -> RandomVariable:
         """ Makes random variable to sample demand.
@@ -63,7 +68,7 @@ class ExponentialDemand(AbstractDemand):
             scale: Demand scale.
             sensitivity: Demand sensitivity.
         """
-        super().__init__()
+        super().__init__(DemandType.exponential)
         self.scale: float = float(scale)
         self.sensitivity: float = float(sensitivity)
         assert self.sensitivity >= 0 and self.scale >= 0
@@ -116,7 +121,7 @@ class LinearDemand(AbstractDemand):
             additive: The additive demand component.
             multiplicative: The multiplicative demand component.
         """
-        super().__init__()
+        super().__init__(DemandType.linear)
         self.additive: float = additive
         self.multiplicative: float = multiplicative
         assert self.multiplicative <= 0 <= self.additive

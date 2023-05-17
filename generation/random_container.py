@@ -3,8 +3,13 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@queensu.ca
 # (c) Smith School of Business, 2023
-
 from __future__ import annotations
+
+from typing import Optional
+from typing import List
+
+from stochastic.processes.continuous import BrownianMotion
+from statsmodels.tsa.arima_process import ArmaProcess
 
 from generation.config import GenerationConfig
 from random_builder import RandomBuilder
@@ -154,6 +159,86 @@ class RandomContainer:
             self.store_itinerary_rv: RandomVariable = RandomBuilder.create_binomial(
                 1, economic_config.ITINERARY_SELECTION_RATIO)
 
+    class NonstationaryContainer:
+        """TODO(@nekrald): Documentations for the container."""
+        def __init__(self, config: GenerationConfig) -> None:
+            """ TODO(@nekrald): Constructor documentation."""
+            config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
+            self.range_min = config_mod.RANGE_MIN
+            self.range_max = config_mod.RANGE_MAX
+
+            self.brownian_sample: Optional[List[float]] = list()
+            self.brownian_on: bool = False
+            self.brownian_min: Optional[float] = None
+            self.brownian_max: Optional[float] = None
+            self.brownian_range: Optional[float] = None
+
+            self.autoreg_sample: Optional[List[float]] = list()
+            self.autoreg_on: bool = False
+            self.autoreg_min: Optional[float] = None
+            self.autoreg_max: Optional[float] = None
+            self.autoreg_range: Optional[float] = None
+
+            if config_mod.USE_BROWNIAN_MOTION == 1:
+                self._init_brownian(config)
+
+            if config_mod.USE_AUTOREGRESSIVE == 1:
+                self._init_autoreg(config)
+
+            assert not (self.brownian_on and self.autoreg_on)
+
+        def _init_brownian(self, config: GenerationConfig) -> None:
+            """ TODO(@nekrald): Method documentation."""
+            config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
+            time_interval: int =  config.event_config.TIME_MAX + 1
+            if config_mod.USE_BROWNIAN_MOTION == 1:
+                self.brownian_on = True
+                brownian_motion: BrownianMotion = BrownianMotion(
+                    drift=config_mod.BROWNIAN_DRIFT, scale=config_mod.BROWNIAN_SCALE)
+                time_points: List[int] = list(range(time_interval))
+                self.brownian_sample = brownian_motion.sample_at(time_points)
+                self.brownian_min = min(self.brownian_sample)
+                self.brownian_max = max(self.brownian_sample)
+                self.brownian_range = self.brownian_max - self.brownian_min
+
+        def _init_autoreg(self, config: GenerationConfig) -> None:
+            """ TODO(@nekrald): Method documentation."""
+            config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
+            time_interval: int =  config.event_config.TIME_MAX + 1
+            if config_mod.USE_AUTOREGRESSIVE == 1:
+                self.autoreg_on = True
+                arma: ArmaProcess = ArmaProcess(
+                    ar=[config_mod.AUTOREGRESSIVE_AR], ma=[config_mod.AUTOREGRESSIVE_MA], nobs=20)
+                self.autoreg_sample = arma.generate_sample(time_interval)
+                self.autoreg_min = min(self.autoreg_sample)
+                self.autoreg_max = max(self.autoreg_sample)
+                self.autoreg_range = self.autoreg_max - self.autoreg_min
+
+        def get_brownian_coefficient(self, time_point: float) -> float:
+            """ TODO(@nekrald): Method documentation."""
+            time_index: int = round(time_point)
+            time_value: float = self.brownian_sample[time_index]
+            relative_value: float = (time_value - self.brownian_min) / self.brownian_range
+            converted_coeff: float = self.range_min + relative_value * (self.range_max - self.range_min)
+            return converted_coeff
+
+        def get_autoreg_coefficient(self, time_point: float) -> float:
+            """ TODO(@nekrald): Method documentation."""
+            time_index: int = round(time_point)
+            time_value: float = self.autoreg_sample[time_index]
+            relative_value: float = (time_value - self.autoreg_min) / self.autoreg_range
+            converted_coeff: float = self.range_min + relative_value * (self.range_max - self.range_min)
+            return converted_coeff
+
+        def get_coefficient(self, time_point: float) -> float:
+            """ TODO(@nekrald): Method documentation."""
+            if self.brownian_on:
+                return self.get_brownian_coefficient(time_point)
+            elif self.autoreg_on:
+                return self.get_autoreg_coefficient(time_point)
+            else:
+                return 1.0
+
 # Logic section for RandomCreator.
 
     def __init__(self, config: GenerationConfig) -> None:
@@ -166,3 +251,6 @@ class RandomContainer:
         self.port_rv_container: RandomContainer.PortRVContainer = self.PortRVContainer(config)
         self.vessel_rv_container: RandomContainer.VesselRVContainer = self.VesselRVContainer(config)
         self.economic_rv_container: RandomContainer.EconomyRVContainer = self.EconomyRVContainer(config)
+
+        """ TODO(@nekrald): Entry documentation."""
+        self.nonstationary_rv_container: RandomContainer.NonstationaryContainer = self.NonstationaryContainer(config)

@@ -279,6 +279,30 @@ class GenerationConfig:
             self.DEPARTURE_SHIFT = int(self.DEPARTURE_SHIFT)
             self.PRICING_STAGES = int(self.PRICING_STAGES)
 
+    class NonstationaryConfig:
+        def __init__(self) -> None:
+            self.RANGE_MIN: float = 0.3
+            self.RANGE_MAX: float = 3.0
+
+            self.USE_BROWNIAN_MOTION: int = 1
+            self.BROWNIAN_SCALE: float = 0.1
+            self.BROWNIAN_DRIFT: float = 0.01
+
+            self.USE_AUTOREGRESSIVE: int = 1
+            self.AUTOREGRESSIVE_AR: float = 0.7
+            self.AUTOREGRESSIVE_MA: float = 0.5
+
+        def restore_types(self) -> None:
+            """ Restore attribute types. """
+            self.RANGE_MIN = float(self.RANGE_MIN)
+            self.RANGE_MAX = float(self.RANGE_MAX)
+            self.USE_BROWNIAN_MOTION = int(self.USE_BROWNIAN_MOTION)
+            self.BROWNIAN_DRIFT = float(self.BROWNIAN_DRIFT)
+            self.BROWNIAN_SCALE = float(self.BROWNIAN_SCALE)
+            self.USE_AUTOREGRESSIVE = int(self.USE_AUTOREGRESSIVE)
+            self.AUTOREGRESSIVE_MA = float(self.AUTOREGRESSIVE_MA)
+            self.AUTOREGRESSIVE_AR = float(self.AUTOREGRESSIVE_AR)
+
     def __init__(self) -> None:
         """ Initialization method."""
         self.USE_PRICING_STAGES: bool = True
@@ -298,6 +322,8 @@ class GenerationConfig:
         self.vessel_config: GenerationConfig.VesselGenerationConfig = GenerationConfig.VesselGenerationConfig()
         self.economic_config: GenerationConfig.EconomicConfig = GenerationConfig.EconomicConfig()
         self.event_config: GenerationConfig.EventConfig = GenerationConfig.EventConfig()
+        """ TODO(@nekrald): Add to documentation."""
+        self.nonstationary_config: GenerationConfig.NonstationaryConfig = GenerationConfig.NonstationaryConfig()
 
 
 def _print_matrix(matrix: List[List[Any]], name: str, output_file: TextIO) -> None:
@@ -340,8 +366,9 @@ def write_config(config: GenerationConfig, file_address: str) -> None:
         _print_matrix(config.PRICING_LONG_GEOGRAPHY_COEFF, "PRICING_LONG_GEOGRAPHY_COEFF", output_file)
         _print_matrix(config.CAPACITY_SPOT_GEOGRAPHY_COEFF, "CAPACITY_SPOT_GEOGRAPHY_COEFF", output_file)
         _print_matrix(config.CAPACITY_LONG_GEOGRAPHY_COEFF, "CAPACITY_LONG_GEOGRAPHY_COEFF", output_file)
-        configs: List[Any] = [config.port_config, config.vessel_config, config.economic_config, config.event_config]
-        names: List[str] = ["PortConfig", "VesselConfig", "EconomicConfig", "EventConfig"]
+        configs: List[Any] = [config.port_config, config.vessel_config, config.economic_config,
+                              config.event_config, config.nonstationary_config]
+        names: List[str] = ["PortConfig", "VesselConfig", "EconomicConfig", "EventConfig", "NonstationaryConfig"]
         entry_config: Any; config_name: str
         for entry_config, config_name in zip(configs, names):
             print(config_name, len(entry_config.__dict__), file=output_file)
@@ -461,4 +488,8 @@ def read_config(file_address: str) -> GenerationConfig:
             input_file, GenerationConfig.EventConfig)
         event_config.restore_types()
         config.event_config = event_config
+        nonstationary_config: GenerationConfig.NonstationaryConfig = _read_str_config(
+            input_file, GenerationConfig.NonstationaryConfig)
+        nonstationary_config.restore_types()
+        config.nonstationary_config = nonstationary_config
     return config

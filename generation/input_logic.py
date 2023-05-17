@@ -28,6 +28,8 @@ from show_rate import ShowRate
 from demand import DemandType
 from demand import demand_factory_method
 from demand import AbstractDemand
+from demand import LinearDemand
+from demand import ExponentialDemand
 from random_variable import RandomVariable
 
 
@@ -1149,6 +1151,27 @@ def fill_spot_market_demand(input_data: InputData, config: GenerationConfig,
                         DemandType.linear,
                         capacity_for_event * (2. + basic_cost/  (basic_price - basic_cost)),
                         - capacity_for_event / (basic_price - basic_cost)))
+
+
+def apply_demand_drift(input_data: InputData, config: GenerationConfig, random_container: RandomContainer):
+    """ TODO(@nekrald): Method documentation."""
+    for event in input_data.array_events:
+        if event.type_ is EventType.pricing:
+            drift_container = random_container.nonstationary_rv_container
+            demand: AbstractDemand
+            for idx_itinerary, demand in zip(event.related_itinerary_ids, event.demands):
+                itinerary = input_data.array_itineraries[idx_itinerary]
+                itinerary_time: float = itinerary.ordered_arcs[0].from_node.real_time
+                drift_coeff: float = drift_container.get_coefficient(itinerary_time)
+                if demand.type_ is DemandType.linear:
+                    demand: LinearDemand
+                    demand.additive *= drift_coeff
+                elif demand.type_ is DemandType.exponential:
+                    demand: ExponentialDemand
+                    demand.scale *= drift_coeff
+                else:
+                    raise ValueError("Unknown Demand Type!")
+
 
 # Service functions.
 
