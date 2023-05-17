@@ -1154,15 +1154,21 @@ def fill_spot_market_demand(input_data: InputData, config: GenerationConfig,
 
 
 def apply_demand_drift(input_data: InputData, config: GenerationConfig, random_container: RandomContainer):
-    """ TODO(@nekrald): Method documentation."""
+    """ Applies demand drift to make demand non-stationary. The drift is retrieved from random container and
+    is applied either to additive component for linear demand, or to scale component for exponential demand.
+
+    Args:
+        input_data: The InputData structure to update.
+        config: Configuration for data generation.
+        random_container: Container with precomputed randomness.
+    """
+    event: Event
     for event in input_data.array_events:
         if event.type_ is EventType.pricing:
-            drift_container = random_container.nonstationary_rv_container
+            drift_container: RandomContainer.NonstationaryContainer = random_container.nonstationary_rv_container
+            drift_coeff: float = drift_container.get_coefficient(event.real_time)
             demand: AbstractDemand
-            for idx_itinerary, demand in zip(event.related_itinerary_ids, event.demands):
-                itinerary = input_data.array_itineraries[idx_itinerary]
-                itinerary_time: float = itinerary.ordered_arcs[0].from_node.real_time
-                drift_coeff: float = drift_container.get_coefficient(itinerary_time)
+            for demand in event.demands:
                 if demand.type_ is DemandType.linear:
                     demand: LinearDemand
                     demand.additive *= drift_coeff

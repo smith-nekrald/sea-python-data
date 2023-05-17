@@ -35,6 +35,7 @@ class GenerationConfig:
         vessel_config: Configuration for vessel generation.
         economic_config: Configuration for generating prices and client behavior.
         event_config: Configuration for event generation.
+        nonstationary_config: Configuration for event demand base drifts.
     """
 
     class PortGenerationConfig:
@@ -280,7 +281,20 @@ class GenerationConfig:
             self.PRICING_STAGES = int(self.PRICING_STAGES)
 
     class NonstationaryConfig:
+        """ Configures non-stationary modifications for the spot market demand base.
+
+        Attributes:
+            RANGE_MIN: Minimal multiplying coefficient.
+            RANGE_MAX: Maximal multiplying coefficient.
+            USE_BROWNIAN_MOTION: If 1, Brownian motion is used. If 0, no Brownian motion.
+            BROWNIAN_SCALE: Scale of Brownian motion process.
+            BROWNIAN_DRIFT: Drift of Brownian motion process.
+            USE_AUTOREGRESSIVE: If 1, Autoregressive process is used. If 0, no Autoregressive process.
+            AUTOREGRESSIVE_MA: Moving average of the ARMA process.
+            AUTOREGRESSIVE_AR: Autoregression coefficient of the ARMA process.
+        """
         def __init__(self) -> None:
+            """ Initializer method. """
             self.RANGE_MIN: float = 0.3
             self.RANGE_MAX: float = 3.0
 
@@ -289,8 +303,8 @@ class GenerationConfig:
             self.BROWNIAN_DRIFT: float = 0.01
 
             self.USE_AUTOREGRESSIVE: int = 1
-            self.AUTOREGRESSIVE_AR: float = 0.7
             self.AUTOREGRESSIVE_MA: float = 0.5
+            self.AUTOREGRESSIVE_AR: float = 0.7
 
         def restore_types(self) -> None:
             """ Restore attribute types. """
@@ -322,7 +336,6 @@ class GenerationConfig:
         self.vessel_config: GenerationConfig.VesselGenerationConfig = GenerationConfig.VesselGenerationConfig()
         self.economic_config: GenerationConfig.EconomicConfig = GenerationConfig.EconomicConfig()
         self.event_config: GenerationConfig.EventConfig = GenerationConfig.EventConfig()
-        """ TODO(@nekrald): Add to documentation."""
         self.nonstationary_config: GenerationConfig.NonstationaryConfig = GenerationConfig.NonstationaryConfig()
 
 

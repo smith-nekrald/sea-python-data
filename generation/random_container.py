@@ -24,6 +24,7 @@ class RandomContainer:
         port_rv_container: The sub-container with port-related randomness.
         vessel_rv_container: The sub-container with vessel-related randomness.
         economic_rv_container: The sub-container with economic-related randomness.
+        nonstationary_rv_container: The sub-container with drift-related randomness.
     """
 
     class GeometryRVContainer:
@@ -160,12 +161,32 @@ class RandomContainer:
                 1, economic_config.ITINERARY_SELECTION_RATIO)
 
     class NonstationaryContainer:
-        """TODO(@nekrald): Documentations for the container."""
+        """Accounts for drift-related randomness.
+
+        Attributes:
+            range_min: Minimal value of the response coefficient.
+            range_max: Maximal value of the response coefficient.
+            brownian_sample: The sample trajectory of brownian process. Generated once, used on demand.
+            brownian_on: If True, Brownian-based drift is applied.
+            brownian_min: Minimal value in brownian_sample.
+            brownian_max: Maximal value in brownian_sample.
+            brownian_range: Difference betweeen minimal and maximal values in brownian_sample.
+            autoreg_sample: The sample trajectory of autoregressive process. Generated once, used on demand.
+            autoreg_on: If True, Autoregressive-based drift is applied.
+            autoreg_min: Minimal value in autoreg_sample.
+            autoreg_max: Maximal value in autoreg_sample.
+            autoreg_range: Difference between minimal and maximal values in autoreg_sample.
+        """
         def __init__(self, config: GenerationConfig) -> None:
-            """ TODO(@nekrald): Constructor documentation."""
+            """ Initialization method.
+
+            Args:
+                config: Configuration for data generation.
+            """
             config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
-            self.range_min = config_mod.RANGE_MIN
-            self.range_max = config_mod.RANGE_MAX
+            self.range_min: float = config_mod.RANGE_MIN
+            self.range_max: float = config_mod.RANGE_MAX
+            assert self.range_min <= 1 <= self.range_max
 
             self.brownian_sample: Optional[List[float]] = list()
             self.brownian_on: bool = False
@@ -188,7 +209,11 @@ class RandomContainer:
             assert not (self.brownian_on and self.autoreg_on)
 
         def _init_brownian(self, config: GenerationConfig) -> None:
-            """ TODO(@nekrald): Method documentation."""
+            """ Initializes parameters related to Brownian Motion drift.
+
+            Args:
+                config: Data generation configuration.
+            """
             config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
             time_interval: int =  config.event_config.TIME_MAX + 1
             if config_mod.USE_BROWNIAN_MOTION == 1:
@@ -202,7 +227,11 @@ class RandomContainer:
                 self.brownian_range = self.brownian_max - self.brownian_min
 
         def _init_autoreg(self, config: GenerationConfig) -> None:
-            """ TODO(@nekrald): Method documentation."""
+            """ Initializes parameters related to Autoregressive drift.
+
+            Args:
+                config: Data generation configuration.
+            """
             config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
             time_interval: int =  config.event_config.TIME_MAX + 1
             if config_mod.USE_AUTOREGRESSIVE == 1:
@@ -214,16 +243,32 @@ class RandomContainer:
                 self.autoreg_max = max(self.autoreg_sample)
                 self.autoreg_range = self.autoreg_max - self.autoreg_min
 
-        def get_brownian_coefficient(self, time_point: float) -> float:
-            """ TODO(@nekrald): Method documentation."""
+        def _get_brownian_coefficient(self, time_point: float) -> float:
+            """ Computes drift coefficient based on Brownian Motion sample.
+
+            Args:
+                time_point: Real time of pricing event. After rounding, becomes the
+                    point index in Brownian sample.
+
+            Returns:
+                Multiplying coefficient.
+            """
             time_index: int = round(time_point)
             time_value: float = self.brownian_sample[time_index]
             relative_value: float = (time_value - self.brownian_min) / self.brownian_range
             converted_coeff: float = self.range_min + relative_value * (self.range_max - self.range_min)
             return converted_coeff
 
-        def get_autoreg_coefficient(self, time_point: float) -> float:
-            """ TODO(@nekrald): Method documentation."""
+        def _get_autoreg_coefficient(self, time_point: float) -> float:
+            """ Computes drift coefficient based on Autoregressive sample.
+
+            Args:
+                time_point: Real time of pricing event. After rounding, becomes the
+                    point index in Autoregressive sample.
+
+            Returns:
+                Multiplying coefficient.
+            """
             time_index: int = round(time_point)
             time_value: float = self.autoreg_sample[time_index]
             relative_value: float = (time_value - self.autoreg_min) / self.autoreg_range
@@ -231,11 +276,20 @@ class RandomContainer:
             return converted_coeff
 
         def get_coefficient(self, time_point: float) -> float:
-            """ TODO(@nekrald): Method documentation."""
+            """ Computes drift coefficient.
+
+            Args:
+                time_point: Real time of pricing event. After rounding, becomes the
+                    point index in corresponding sample.
+
+            Returns:
+                Multiplying coefficient. If neither Brownian drift nor Autoregressive drift
+                is enabled, simply returns 1.0.
+            """
             if self.brownian_on:
-                return self.get_brownian_coefficient(time_point)
+                return self._get_brownian_coefficient(time_point)
             elif self.autoreg_on:
-                return self.get_autoreg_coefficient(time_point)
+                return self._get_autoreg_coefficient(time_point)
             else:
                 return 1.0
 
@@ -251,6 +305,4 @@ class RandomContainer:
         self.port_rv_container: RandomContainer.PortRVContainer = self.PortRVContainer(config)
         self.vessel_rv_container: RandomContainer.VesselRVContainer = self.VesselRVContainer(config)
         self.economic_rv_container: RandomContainer.EconomyRVContainer = self.EconomyRVContainer(config)
-
-        """ TODO(@nekrald): Entry documentation."""
         self.nonstationary_rv_container: RandomContainer.NonstationaryContainer = self.NonstationaryContainer(config)

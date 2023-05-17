@@ -30,10 +30,18 @@ class DemandType(Enum):
 
 class AbstractDemand(ABC):
     """ Abstract demand class. When supplied price to the get_rv method, should
-    return corresponding random variable. """
+    return corresponding random variable.
+
+    Attributes:
+        type_: The type of demand. Described in the DemandType enumeration.
+    """
 
     def __init__(self, type_: DemandType) -> None:
-        """ TODO(@nekrald): Documentation."""
+        """ Initializer method.
+
+        Args:
+            type_: The type of demand.
+        """
         self.type_: DemandType = type_
 
     @abstractmethod
