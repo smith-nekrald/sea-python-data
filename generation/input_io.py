@@ -341,6 +341,7 @@ def read_events(input_data: InputData, input_file: TextIO) -> None:
                 demand_type: Literal[DemandType.linear, DemandType.exponential]
                 if demand_type_str == "DemandType.linear":
                     demand_type = DemandType.linear
+                    param_0, param_1 = param_1, param_0
                 elif demand_type_str == "DemandType.exponential":
                     demand_type = DemandType.exponential
                 else:
