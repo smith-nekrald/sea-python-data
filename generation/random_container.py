@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from typing import Optional
 from typing import List
+from typing import Union
 
+import numpy
 from stochastic.processes.continuous import BrownianMotion
 from statsmodels.tsa.arima_process import ArmaProcess
 
@@ -166,17 +168,12 @@ class RandomContainer:
         Attributes:
             range_min: Minimal value of the response coefficient.
             range_max: Maximal value of the response coefficient.
-            brownian_sample: The sample trajectory of brownian process. Generated once, used on demand.
-            brownian_on: If True, Brownian-based drift is applied.
-            brownian_min: Minimal value in brownian_sample.
-            brownian_max: Maximal value in brownian_sample.
-            brownian_range: Difference betweeen minimal and maximal values in brownian_sample.
-            autoreg_sample: The sample trajectory of autoregressive process. Generated once, used on demand.
-            autoreg_on: If True, Autoregressive-based drift is applied.
-            autoreg_min: Minimal value in autoreg_sample.
-            autoreg_max: Maximal value in autoreg_sample.
-            autoreg_range: Difference between minimal and maximal values in autoreg_sample.
-        """
+            apply_uncertainty: If true, nonstationarity is applied. If false, no nonstationarity.
+            sample: The sample trajectory of drift process. Generated once, used on demand.
+            sample_min: Minimal value in drift sample.
+            sample_max: Maximal value in drift sample.
+            sample_range: Difference betweeen minimal and maximal values in sample.
+       """
         def __init__(self, config: GenerationConfig) -> None:
             """ Initialization method.
 
@@ -188,17 +185,23 @@ class RandomContainer:
             self.range_max: float = config_mod.RANGE_MAX
             assert self.range_min <= 1 <= self.range_max
 
-            self.brownian_sample: Optional[List[float]] = list()
-            self.brownian_on: bool = False
-            self.brownian_min: Optional[float] = None
-            self.brownian_max: Optional[float] = None
-            self.brownian_range: Optional[float] = None
+            self.sample: Optional[Union[List[float], numpy.array]] = None
+            self.apply_uncertainty: bool = False
+            self.sample_min: Optional[float] = None
+            self.sample_max: Optional[float] = None
+            self.sample_range: Optional[float] = None
 
-            self.autoreg_sample: Optional[List[float]] = list()
-            self.autoreg_on: bool = False
-            self.autoreg_min: Optional[float] = None
-            self.autoreg_max: Optional[float] = None
-            self.autoreg_range: Optional[float] = None
+        def _init_sample(self, config: GenerationConfig) -> None:
+            """ Initializes drift sample and parameters.
+
+            Args:
+                config: Data generation configuration.
+            """
+            config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
+            assert config_mod.USE_BROWNIAN_MOTION in [0, 1]
+            assert config_mod.USE_AUTOREGRESSIVE in [0, 1]
+
+            self.apply_uncertainty = (config_mod.USE_BROWNIAN_MOTION + config_mod.USE_AUTOREGRESSIVE > 0)
 
             if config_mod.USE_BROWNIAN_MOTION == 1:
                 self._init_brownian(config)
@@ -206,92 +209,58 @@ class RandomContainer:
             if config_mod.USE_AUTOREGRESSIVE == 1:
                 self._init_autoreg(config)
 
-            assert not (self.brownian_on and self.autoreg_on)
+            if self.apply_uncertainty:
+                self.sample /= (config_mod.USE_BROWNIAN_MOTION + config_mod.USE_AUTOREGRESSIVE)
+                self.sample_max = max(self.sample)
+                self.sample_min = min(self.sample)
+                self.sample_range = self.sample_max - self.sample_min
 
         def _init_brownian(self, config: GenerationConfig) -> None:
-            """ Initializes parameters related to Brownian Motion drift.
+            """ Initializes Brownian Motion drift.
 
             Args:
                 config: Data generation configuration.
             """
             config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
-            time_interval: int =  config.event_config.TIME_MAX + 1
+            time_interval: int = config.event_config.TIME_MAX + 1
             if config_mod.USE_BROWNIAN_MOTION == 1:
-                self.brownian_on = True
                 brownian_motion: BrownianMotion = BrownianMotion(
                     drift=config_mod.BROWNIAN_DRIFT, scale=config_mod.BROWNIAN_SCALE)
                 time_points: List[int] = list(range(time_interval))
-                self.brownian_sample = brownian_motion.sample_at(time_points)
-                self.brownian_min = min(self.brownian_sample)
-                self.brownian_max = max(self.brownian_sample)
-                self.brownian_range = self.brownian_max - self.brownian_min
+                brownian_sample: Union[List[float], numpy.array] = brownian_motion.sample_at(time_points)
+                self.sample = brownian_sample if self.sample is None else brownian_sample + self.sample
 
         def _init_autoreg(self, config: GenerationConfig) -> None:
-            """ Initializes parameters related to Autoregressive drift.
+            """ Initializes Autoregressive drift.
 
             Args:
                 config: Data generation configuration.
             """
             config_mod: GenerationConfig.NonstationaryConfig = config.nonstationary_config
-            time_interval: int =  config.event_config.TIME_MAX + 1
+            time_interval: int = config.event_config.TIME_MAX + 1
             if config_mod.USE_AUTOREGRESSIVE == 1:
-                self.autoreg_on = True
                 arma: ArmaProcess = ArmaProcess(
                     ar=[config_mod.AUTOREGRESSIVE_AR], ma=[config_mod.AUTOREGRESSIVE_MA], nobs=20)
-                self.autoreg_sample = arma.generate_sample(time_interval)
-                self.autoreg_min = min(self.autoreg_sample)
-                self.autoreg_max = max(self.autoreg_sample)
-                self.autoreg_range = self.autoreg_max - self.autoreg_min
-
-        def _get_brownian_coefficient(self, time_point: float) -> float:
-            """ Computes drift coefficient based on Brownian Motion sample.
-
-            Args:
-                time_point: Real time of pricing event. After rounding, becomes the
-                    point index in Brownian sample.
-
-            Returns:
-                Multiplying coefficient.
-            """
-            time_index: int = round(time_point)
-            time_value: float = self.brownian_sample[time_index]
-            relative_value: float = (time_value - self.brownian_min) / self.brownian_range
-            converted_coeff: float = self.range_min + relative_value * (self.range_max - self.range_min)
-            return converted_coeff
-
-        def _get_autoreg_coefficient(self, time_point: float) -> float:
-            """ Computes drift coefficient based on Autoregressive sample.
-
-            Args:
-                time_point: Real time of pricing event. After rounding, becomes the
-                    point index in Autoregressive sample.
-
-            Returns:
-                Multiplying coefficient.
-            """
-            time_index: int = round(time_point)
-            time_value: float = self.autoreg_sample[time_index]
-            relative_value: float = (time_value - self.autoreg_min) / self.autoreg_range
-            converted_coeff: float = self.range_min + relative_value * (self.range_max - self.range_min)
-            return converted_coeff
+                autoreg_sample: Union[List[float], numpy.array] = arma.generate_sample(time_interval)
+                self.sample = autoreg_sample if self.sample is None else autoreg_sample + self.sample
 
         def get_coefficient(self, time_point: float) -> float:
-            """ Computes drift coefficient.
+            """ Computes nonstationarity coefficient based on sample.
 
             Args:
                 time_point: Real time of pricing event. After rounding, becomes the
-                    point index in corresponding sample.
+                    point index in sample.
 
             Returns:
-                Multiplying coefficient. If neither Brownian drift nor Autoregressive drift
-                is enabled, simply returns 1.0.
+                Multiplying coefficient.
             """
-            if self.brownian_on:
-                return self._get_brownian_coefficient(time_point)
-            elif self.autoreg_on:
-                return self._get_autoreg_coefficient(time_point)
-            else:
-                return 1.0
+            converted_coeff: float = 1.0
+            if self.apply_uncertainty:
+                time_index: int = round(time_point)
+                time_value: float = self.sample[time_index]
+                relative_value: float = (time_value - self.sample_min) / self.sample_range
+                converted_coeff: float = self.range_min + relative_value * (self.range_max - self.range_min)
+            return converted_coeff
 
 # Logic section for RandomCreator.
 
