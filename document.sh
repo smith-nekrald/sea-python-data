@@ -12,7 +12,7 @@ script_path=`readlink -f "${BASH_SOURCE[0]}"`
 script_dir=`dirname "$script_path"`
 
 mkdir -p "$script_dir"/docs/source/_static
-mkdir -p "$script_dir"/docs/source/_template
+mkdir -p "$script_dir"/docs/source/_templates
 cd "$script_dir"/docs
 make clean
 cd "$script_dir"
