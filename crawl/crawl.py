@@ -37,9 +37,10 @@ from crawl.table import extract_dict_from_table
 
 # The following names were not found during execution,
 # therefore the program bans them to make crawling work.
-ignored_names: List[str] = ['Nedlloyd Barentsz', 'Maersk Mc-Kinney Moller', 'Nedlloyd Drake', 'Nedlloyd de Liefde',
-                            'Thuro Maersk', 'Thies Maersk', 'Maersk Londrina', 'Sea-land Meteor', 'Sea-land Champion',
-                            'Sea-land Racer', 'Sea-land Eagle', 'Maersk Ahram', 'Sea-land Mercury']
+ignored_names: List[str] = [
+        'Nedlloyd Barentsz', 'Maersk Mc-Kinney Moller', 'Nedlloyd Drake', 'Nedlloyd de Liefde',
+        'Thuro Maersk', 'Thies Maersk', 'Maersk Londrina', 'Sea-land Meteor', 'Sea-land Champion',
+        'Sea-land Racer', 'Sea-land Eagle', 'Maersk Ahram', 'Sea-land Mercury']
 
 
 # The following names are spelled differently in the vessel list and in the page with schedules.
@@ -63,7 +64,8 @@ def set_vessel_list(crawl_data: CrawlData) -> None:
 
         soup: BeautifulSoup = BeautifulSoup(content, "lxml")
         tables: Any = soup.findAll('table')
-        crawl_data.vessel_field_names, crawl_data.array_vessel_data = extract_array_from_table(tables[0])
+        crawl_data.vessel_field_names, crawl_data.array_vessel_data = extract_array_from_table(
+                tables[0])
         crawl_data.vessel_info_done = True
 
         export_folder: str = str(pathlib.Path(__file__).parent.parent)
@@ -148,7 +150,7 @@ def init_dates(browser: webdriver.Firefox, ship_name: str,
         start_date: Start date of the search request.
         finish_date: Finish date of the search request.
         except_count: The number of recursive calls. Sometimes anti-crawling protection requires
-            to take a pause, and therefore repeated call is needed.
+            having a pause, and therefore repeated call is needed.
     """
     logging.info("Start initializing dates.")
     pause_duration: int = 1
@@ -203,7 +205,8 @@ def do_query_mining(crawl_data: CrawlData) -> None:
     browser: Optional[webdriver.Firefox] = None
     ship_index: int
     for ship_index in range(last_vessel_index + 1, len(array_vessel_data)):
-        logging.info("Processing ship index = " + str(1 + ship_index) + " of " + str(len(array_vessel_data)) + "...")
+        logging.info("Processing ship index = " + str(1 + ship_index)
+                + " of " + str(len(array_vessel_data)) + "...")
         if browser is None:
             browser = webdriver.Firefox()
 
@@ -279,3 +282,4 @@ def crawl_main() -> CrawlData:
     do_query_mining(crawl_data)
     crawled_data_analysis(crawl_data, False, False)
     return crawl_data
+

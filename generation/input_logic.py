@@ -180,8 +180,9 @@ def register_itinerary(input_data: InputData, config: GenerationConfig,
                              input_data.array_itineraries, itinerary)
 
 
-def register_allotment_entry(input_data: InputData, config: GenerationConfig,
-                             random_container: RandomContainer, allotment_entry: AllotmentEntry) -> None:
+def register_allotment_entry(
+        input_data: InputData, config: GenerationConfig,
+        random_container: RandomContainer, allotment_entry: AllotmentEntry) -> None:
     """ Will assign id to the new allotment entry.
     Calls register_itinerary if id for allotment entry is not assigned.
 
@@ -216,12 +217,14 @@ def register_allotment(input_data: InputData, config: GenerationConfig,
         entry: AllotmentEntry
         for entry in allotment.entries:
             register_allotment_entry(input_data, config, random_container, entry)
-    _register_object_routine(input_data, config, random_container, input_data.array_allotments, allotment)
+    _register_object_routine(
+            input_data, config, random_container, input_data.array_allotments, allotment)
 
 # Main functions.
 
 
-def fill_lease_cost(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def fill_lease_cost(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """Fills lease cost using RV from random_container.
 
     Args:
@@ -259,7 +262,8 @@ def compute_distance_matrix(input_data: InputData, config: GenerationConfig,
     input_data.distance_matrix = distance_matrix
 
 
-def fill_port_array(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def fill_port_array(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """ Fills ports in input_data.
 
     Args:
@@ -283,7 +287,8 @@ def fill_geography_and_coordinates(input_data: InputData, config: GenerationConf
         random_container: Container with precomputed randomness.
     """
     port_config: GenerationConfig.PortGenerationConfig = config.port_config
-    geometry_rv_container: RandomContainer.GeometryRVContainer = random_container.geometry_rv_container
+    geometry_rv_container: RandomContainer.GeometryRVContainer
+    geometry_rv_container = random_container.geometry_rv_container
 
     assert(port_config.GEOGRAPHY_COUNT == 2)
     input_data.geography_to_port = [list(), list()]
@@ -431,8 +436,11 @@ def make_arcs_from_nodes(path_nodes: List[Node], vessel_id: int) -> List[Arc]:
 
 
 def fill_schedules_using_way_generator(
-        input_data: InputData, config: GenerationConfig, random_container: RandomContainer,
-        way_generator: Callable[[InputData, GenerationConfig, RandomContainer, int], List[int]]) -> None:
+        input_data: InputData,
+        config: GenerationConfig,
+        random_container: RandomContainer,
+        way_generator: Callable[[InputData, GenerationConfig, RandomContainer, int], List[int]]
+        ) -> None:
     """ Fills schedules in input_data. Requires distance matrix, ports
     and vessels initialization in  input_data. Uses way_generator to generate vessel ways.
 
@@ -463,9 +471,9 @@ def fill_schedules_using_way_generator(
             arrival_node: Node = Node(current_port, passed_time, NodeType.arrival)
             if previous_port is not None:
                 distance: float = distance_matrix[previous_port][current_port]
-                time_taken: float = distance / vessel_data.speed_avg
-                arrival_node.real_time += time_taken
-                passed_time += time_taken
+                time_shipped: float = distance / vessel_data.speed_avg
+                arrival_node.real_time += time_shipped
+                passed_time += time_shipped
                 path_nodes.append(arrival_node)
             passed_time += rv_container.wait_rv.generate()
             depart_node: Node = Node(current_port, passed_time, NodeType.departure)
@@ -474,9 +482,10 @@ def fill_schedules_using_way_generator(
             previous_port = current_port
 
         # Expanding initial period until the end of time horizon.
-        periods_taken: int = math.ceil((passed_time - initial_time) / config.vessel_config.SINGLE_PERIOD)
+        periods_shipped: int = math.ceil(
+                (passed_time - initial_time) / config.vessel_config.SINGLE_PERIOD)
         expansion_count: int = int(config.vessel_config.FULL_TIME_PERIOD /
-                              (periods_taken * config.vessel_config.SINGLE_PERIOD))
+                              (periods_shipped * config.vessel_config.SINGLE_PERIOD))
         nodes_in_period: int = len(path_nodes)
 
         period_count: int; node_id: int
@@ -495,7 +504,8 @@ def fill_schedules_using_way_generator(
         register_path(input_data, config, random_container, path)
 
 
-def compute_node_structure(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def compute_node_structure(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """ Computes node structure of input_data.
     Builds time_sorted_nodes, arrival_nodes_to_port, departure_nodes_from_port.
 
@@ -518,7 +528,8 @@ def compute_node_structure(input_data: InputData, config: GenerationConfig, rand
             input_data.departure_nodes_from_port[port_id].append(node)
 
 
-def compute_arc_structure(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def compute_arc_structure(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """ Computes arc structure for input_data. It is assumed that input_data
     contains array_arcs, but does not contain reload arcs (i.e.
     this function launched after creating schedules, but before creating itineraries).
@@ -545,7 +556,8 @@ def compute_arc_structure(input_data: InputData, config: GenerationConfig, rando
                              "reload type.")
 
 
-def compute_itineraries(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def compute_itineraries(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """ Computes itineraries for input_data.
     Uses looking forward on config.vessel_config.FORWARD_LOOK in real time.
 
@@ -582,7 +594,8 @@ def compute_itineraries(input_data: InputData, config: GenerationConfig, random_
             _restore_itineraries(input_data, config, random_container, port_stats)
 
 
-def compute_arc_costs(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def compute_arc_costs(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """ Compute arc costs per TEU as sum of loading, off-loading,
     storage, lease, travelling costs. Writes all to input_data.
     Requires: arcs, ports, nodes, vessels in input_data.
@@ -619,7 +632,8 @@ def adjust_hiring_costs_by_geography(
         input_data: InputData, config: GenerationConfig, rv_container: RandomContainer) -> None:
     """
     Increase hiring cost so that it would be cheaper to hire and transport empty TEU,
-    than to hire it in destination port. High hiring costs should appear only in more expensive geographies.
+    than to hire it in destination port. High hiring costs should
+    appear only in more expensive geographies.
     The greater hiring cost is, the less off-hiring cost becomes.
 
     Args:
@@ -638,9 +652,11 @@ def adjust_hiring_costs_by_geography(
 
         new_cost: float = arc.empty_cost + from_port.hiring_cost
         new_hcost: float = k * new_cost + rv_container.port_rv_container.hiring_cost_rv.generate()
-        new_off_hcost: float = k * new_cost + rv_container.port_rv_container.off_hiring_cost_rv.generate()
+        new_off_hcost: float = (
+                k * new_cost + rv_container.port_rv_container.off_hiring_cost_rv.generate())
 
-        if gcost[from_port.geography][to_port.geography] > gcost[to_port.geography][from_port.geography]:
+        if (gcost[from_port.geography][to_port.geography]
+                > gcost[to_port.geography][from_port.geography]):
             if not used[to_port.id_]:
                 to_port.hiring_cost = new_hcost
             if not used[from_port.id_]:
@@ -769,7 +785,8 @@ def fill_itinerary_spot_return_price(input_data: InputData,
 
         k_capacity: float = input_data.capacity_spot_geography_coefficient[
             source_port.geography][destination_port.geography]
-        capacity_ratio: float = k_capacity * itinerary.prepared_capacity / config.event_config.PRICING_STAGES
+        capacity_ratio: float = (
+                k_capacity * itinerary.prepared_capacity / config.event_config.PRICING_STAGES)
 
         basic_price: float = itinerary.cost + inverse_sensitivity * capacity_ratio
         itinerary.return_price = economic_config.SPOT_RETURN_RATIO * basic_price
@@ -791,8 +808,9 @@ def fill_itinerary_show_rv(input_data: InputData, config: GenerationConfig,
         itinerary.show_rv_func = ShowRate(show_proba)
 
 
-def _get_bottleneck_divided_capacity(input_data: InputData, config: GenerationConfig,
-                                     random_container: RandomContainer, itinerary: Itinerary) -> float:
+def _get_bottleneck_divided_capacity(
+        input_data: InputData, config: GenerationConfig,
+        random_container: RandomContainer, itinerary: Itinerary) -> float:
     """ Computes bottleneck divided capacity --- minimal arc capacity
     divided on the number of itineraries using that arc, among all
     arcs of itinerary.
@@ -836,7 +854,8 @@ def fill_allotment_entries(input_data: InputData, config: GenerationConfig,
         if count > 0:
             # Prepare values for allotment entry generation.
             source_port: Port = input_data.array_ports[itinerary.ordered_arcs[0].from_node.port_id]
-            destination_port: Port = input_data.array_ports[itinerary.ordered_arcs[0].to_node.port_id]
+            destination_port: Port = input_data.array_ports[
+                    itinerary.ordered_arcs[0].to_node.port_id]
             k_geography_pricing: float = input_data.pricing_allotment_geography_coefficient[
                 source_port.geography][destination_port.geography]
             k_geography_capacity: float = input_data.capacity_allotment_geography_coefficient[
@@ -862,7 +881,8 @@ def fill_allotment_entries(input_data: InputData, config: GenerationConfig,
             idx: int
             for idx in range(count):
                 allotment_entry: AllotmentEntry = AllotmentEntry()
-                final_price: float = basic_price + rv_container.allotment_price_fluctuation_rv.generate()
+                final_price: float = (
+                        basic_price + rv_container.allotment_price_fluctuation_rv.generate())
                 allotment_entry.price = final_price
                 cancel_return: float = final_price * config.economic_config.LONG_RETURN_RATIO
                 allotment_entry.cancellation_price = final_price - cancel_return
@@ -941,7 +961,8 @@ def fill_allotments(input_data: InputData, config: GenerationConfig,
     item: AllotmentEntry
     entries_to_use = [item for item in input_data.array_allotment_entries]
     np.random.shuffle(entries_to_use)
-    economic_rv_container: RandomContainer.EconomyRVContainer = random_container.economic_rv_container
+    economic_rv_container: RandomContainer.EconomyRVContainer
+    economic_rv_container = random_container.economic_rv_container
 
     while len(entries_to_use) > 0:  # Everything should go to some allotment.
         allotment_size: int = economic_rv_container.allotment_size_rv.generate()
@@ -957,7 +978,8 @@ def fill_allotments(input_data: InputData, config: GenerationConfig,
         register_allotment(input_data, config, random_container, allotment)
 
 
-def compute_groups(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def compute_groups(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """ Computes groups of allotments, such that only one allotment
     from group can be selected.
 
@@ -968,7 +990,8 @@ def compute_groups(input_data: InputData, config: GenerationConfig, random_conta
     """
     allotment_ids: List[int] = list(range(len(input_data.array_allotments)))
     np.random.shuffle(allotment_ids)
-    economic_rv_container: RandomContainer.EconomyRVContainer = random_container.economic_rv_container
+    economic_rv_container: RandomContainer.EconomyRVContainer
+    economic_rv_container = random_container.economic_rv_container
     input_data.select_one_groups = list()
     while len(allotment_ids) > 0:
         group_size: int = economic_rv_container.group_size_rv.generate()
@@ -980,7 +1003,8 @@ def compute_groups(input_data: InputData, config: GenerationConfig, random_conta
         input_data.select_one_groups.append(group_allotment_ids)
 
 
-def compute_events(input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+def compute_events(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
     """ Computes events and writes them to input_data.
         Event types are mentioned in InputData.EventType.
 
@@ -1013,10 +1037,12 @@ def compute_events(input_data: InputData, config: GenerationConfig, random_conta
         # later, pre-processing for pricing is done with pricing_stages.
         if arc.type_ is ArcType.travel:
             if len(itineraries_to_arc[arc.id_]) > 0:
-                event_arrival: Event = _compute_event_arrival(input_data, config, random_container, arc)
+                event_arrival: Event = _compute_event_arrival(
+                        input_data, config, random_container, arc)
                 current_events.append(event_arrival)
             if len(itineraries_from_arc[arc.id_]) > 0:
-                event_cut_off: Event = _compute_event_cutoff(input_data, config, random_container, arc)
+                event_cut_off: Event = _compute_event_cutoff(
+                        input_data, config, random_container, arc)
                 current_events.append(event_cut_off)
 
                 # Do pre-processing for pricing. Write ids of itineraries
@@ -1031,7 +1057,7 @@ def compute_events(input_data: InputData, config: GenerationConfig, random_conta
                     shift_stage: int = price_move * (index_stage + 1)
                     pricing_time: int = cut_off_next_day - shift_stage
 
-                    assert pricing_time <= event_config.TIME_MAX + 1, f"pricing_time = {pricing_time} > TIME_MAX + 1"
+                    assert pricing_time <= event_config.TIME_MAX + 1, f"pricing_time > TIME_MAX + 1"
                     assert pricing_time >= 0, f"pricing_time = {pricing_time} < 0"
 
                     if config.USE_PRICING_STAGES:  # Update pricing events.
@@ -1120,9 +1146,11 @@ def fill_spot_market_demand(input_data: InputData, config: GenerationConfig,
             for ind, id_itinerary in enumerate(event.related_itinerary_ids):
                 itinerary: Itinerary = input_data.array_itineraries[id_itinerary]
                 pricing_duration: float = itinerary_pricing_durations[id_itinerary]
-                source_port: Port = input_data.array_ports[itinerary.ordered_arcs[0].from_node.port_id]
-                destination_port: Port = input_data.array_ports[itinerary.ordered_arcs[0].to_node.port_id]
-                # Capacity taken by event is proportional to event duration.
+                source_port: Port = input_data.array_ports[
+                        itinerary.ordered_arcs[0].from_node.port_id]
+                destination_port: Port = input_data.array_ports[
+                        itinerary.ordered_arcs[0].to_node.port_id]
+                # Capacity shipped by event is proportional to event duration.
                 k_geography_capacity: float = input_data.capacity_spot_geography_coefficient[
                         source_port.geography][destination_port.geography]
 
@@ -1136,7 +1164,8 @@ def fill_spot_market_demand(input_data: InputData, config: GenerationConfig,
 
                 k_geography_pricing: float = input_data.pricing_spot_geography_coefficient[
                         source_port.geography][destination_port.geography]
-                inverse_sensitivity: float = k_geography_pricing * itinerary.cost ** sensitivity_power
+                inverse_sensitivity: float = (
+                        k_geography_pricing * itinerary.cost ** sensitivity_power)
                 basic_cost: float = itinerary.cost
                 basic_price: float = basic_cost + capacity_for_event * inverse_sensitivity
 
@@ -1153,9 +1182,12 @@ def fill_spot_market_demand(input_data: InputData, config: GenerationConfig,
                         - capacity_for_event / (basic_price - basic_cost)))
 
 
-def apply_demand_drift(input_data: InputData, config: GenerationConfig, random_container: RandomContainer):
-    """ Applies demand drift to make demand non-stationary. The drift is retrieved from random container and
-    is applied either to additive component for linear demand, or to scale component for exponential demand.
+def apply_demand_drift(
+        input_data: InputData, config: GenerationConfig, random_container: RandomContainer) -> None:
+    """ Applies demand drift to make demand non-stationary.
+    The drift is retrieved from random container and
+    is applied either to additive component for linear demand,
+    or to scale component for exponential demand.
 
     Args:
         input_data: The InputData structure to update.
@@ -1165,7 +1197,8 @@ def apply_demand_drift(input_data: InputData, config: GenerationConfig, random_c
     event: Event
     for event in input_data.array_events:
         if event.type_ is EventType.pricing:
-            drift_container: RandomContainer.NonstationaryContainer = random_container.nonstationary_rv_container
+            drift_container: RandomContainer.NonstationaryContainer
+            drift_container = random_container.nonstationary_rv_container
             drift_coeff: float = drift_container.get_coefficient(event.real_time)
             demand: AbstractDemand
             for demand in event.demands:
@@ -1248,7 +1281,8 @@ def _generate_ways_for_joined_cycles(input_data: InputData, config: GenerationCo
     geo_port_array.sort()
     geo_port_array.reverse()
     common_port_pair: Tuple[int, int] = geo_port_array.pop()
-    assert len(geo_port_array) >= cycle_count, f"geo_array_len = {len(geo_port_array)} < cycle_count = {cycle_count}"
+    assert_message: str = f"geo_array_len = {len(geo_port_array)} < cycle_count = {cycle_count}"
+    assert len(geo_port_array) >= cycle_count, assert_message
     ways: List[List[Tuple[int, int]]] = [[common_port_pair] for _ in range(cycle_count)]
     np.random.shuffle(geo_port_array)
 
@@ -1330,8 +1364,10 @@ def _update_port_visiting(
         port_stats[id_destination_port] = this_value
 
 
-def _restore_itineraries(input_data: InputData, config: GenerationConfig,
-                         random_container: RandomContainer, raw_port_stats: List[Tuple[float, Arc]]) -> None:
+def _restore_itineraries(input_data: InputData,
+                         config: GenerationConfig,
+                         random_container: RandomContainer,
+                         raw_port_stats: List[Tuple[float, Arc]]) -> None:
     """ Restores itineraries from port_stats built in compute_itineraries.
 
     Args:
@@ -1339,8 +1375,10 @@ def _restore_itineraries(input_data: InputData, config: GenerationConfig,
         config: Configuration for Data Generation.
         random_container: Container with precomputed Randomness.
         raw_port_stats: Auxiliary structure. Format of port_stats: length = amount of ports,
-            each entry represents data related to port. This data consists of two fields: (time, arc).
-            Time is the least possible time to reach the port. And arc represents the way this port was reached.
+            each entry represents data related to port.
+            This data consists of two fields: (time, arc).
+            Time is the least possible time to reach the port.
+            And arc represents the way this port was reached.
     """
 
     port_config: GenerationConfig.PortGenerationConfig = config.port_config
@@ -1351,7 +1389,8 @@ def _restore_itineraries(input_data: InputData, config: GenerationConfig,
     for index, stats in enumerate(raw_port_stats):
         port_stats[index] = (stats[0], stats[1], index)
 
-    time_sorted_stats: List[Tuple[float, Arc, int]] = sorted(port_stats, key=lambda this_entry: this_entry[0])
+    time_sorted_stats: List[Tuple[float, Arc, int]] = sorted(
+            port_stats, key=lambda this_entry: this_entry[0])
 
     # We will restore itineraries in the increasing order of time to reach destination.
     # Suppose that last arc a goes from port p to port q. If itinerary for port p is already
@@ -1417,7 +1456,8 @@ def _compute_event_arrival(input_data: InputData, config: GenerationConfig,
     itinerary: Itinerary
     event_arrival: Event = Event(
         EventType.arrival, time_arrival, arc, arc.to_node,
-        related_itinerary_ids=[itinerary.id_ for itinerary in input_data.itineraries_to_arc[arc.id_]])
+        related_itinerary_ids=[
+            itinerary.id_ for itinerary in input_data.itineraries_to_arc[arc.id_]])
     event_arrival.duration = 0.
     return event_arrival
 
@@ -1439,7 +1479,8 @@ def _compute_event_cutoff(input_data: InputData, config: GenerationConfig,
     time_cut_off: float = time_departure - event_config.CUTOFF_SHIFT
     event_cut_off: Event = Event(
         EventType.cutoff, time_cut_off, arc, arc.from_node,
-        related_itinerary_ids=[itinerary.id_ for itinerary in input_data.itineraries_from_arc[arc.id_]])
+        related_itinerary_ids=[
+            itinerary.id_ for itinerary in input_data.itineraries_from_arc[arc.id_]])
     event_cut_off.duration = time_departure - time_cut_off
     return event_cut_off
 
@@ -1451,8 +1492,10 @@ class TargetType(Enum):
     stage: str = 'TargetType.stage'
 
 
-def _perform_pricing_merge(input_data: InputData, config: GenerationConfig, random_container: RandomContainer,
-                           current_events: List[Event], pricing_stages: List[List[Itinerary]]) -> List[Event]:
+def _perform_pricing_merge(
+        input_data: InputData, config: GenerationConfig,
+        random_container: RandomContainer, current_events: List[Event],
+        pricing_stages: List[List[Itinerary]]) -> List[Event]:
     """
     Performs adding pricing events based on other events and pricing
     stages. Special parameters: current_events -- events without pricing events.
@@ -1476,11 +1519,13 @@ def _perform_pricing_merge(input_data: InputData, config: GenerationConfig, rand
     last_pricing_index: Optional[int] = None
     while index_current_events < len(current_events) or index_pricing_stage < len(pricing_stages):
         # If no pricing happens on day index_pricing_stage, go to the next day.
-        while index_pricing_stage < len(pricing_stages) and len(pricing_stages[index_pricing_stage]) == 0:
+        while (index_pricing_stage < len(pricing_stages)
+                and len(pricing_stages[index_pricing_stage]) == 0):
             index_pricing_stage += 1
         # Select which of events is earlier: next pricing or event
         # in current_events.
-        candidates_to_process: List[Tuple[float, TargetType, Union[Event, List[Itinerary]]]] = list()
+        candidates_to_process: List[
+                Tuple[float, TargetType, Union[Event, List[Itinerary]]]] = list()
         if index_current_events < len(current_events):
             event_next: Event = current_events[index_current_events]
             time_next: float = event_next.real_time
@@ -1495,14 +1540,16 @@ def _perform_pricing_merge(input_data: InputData, config: GenerationConfig, rand
 
         # Depending on which event appears earlier,
         # add related events to final_events.
-        state_now: Tuple[float, TargetType, Union[Event, List[Itinerary]]] = candidates_to_process[0]
+        state_now: Tuple[
+                float, TargetType, Union[Event, List[Itinerary]]] = candidates_to_process[0]
         if state_now[1] is TargetType.event:
             time_next: float; event_type: TargetType; event_next: Event
             time_next, event_type, event_next = state_now
             # In case of cut-off pricing for some itineraries stops.
             # Therefore, we create pricing event on the rest itineraries.
             if event_next.type_ is EventType.cutoff:
-                itineraries_on: Set[int] = itineraries_on.difference(set(event_next.related_itinerary_ids))
+                itineraries_on: Set[int] = itineraries_on.difference(
+                        set(event_next.related_itinerary_ids))
                 pricing_cutoff: int = math.floor(time_next)
                 if len(itineraries_on) > 0:
                     pricing_event: Event = Event(
@@ -1527,9 +1574,11 @@ def _perform_pricing_merge(input_data: InputData, config: GenerationConfig, rand
             itinerary: Itinerary
             itinerary_set: Set[int] = set(itinerary.id_ for itinerary in state_now[2])
             itineraries_on: Set[int] = itineraries_on.union(itinerary_set)
-            pricing_event: Event = Event(EventType.pricing, state_now[0], related_itinerary_ids=list(itineraries_on))
+            pricing_event: Event = Event(
+                    EventType.pricing, state_now[0], related_itinerary_ids=list(itineraries_on))
             last_pricing_index: int = len(final_events)
             final_events.append(pricing_event)
             index_pricing_stage += 1
     final_events.sort(key=lambda event: event.real_time)
     return final_events
+
