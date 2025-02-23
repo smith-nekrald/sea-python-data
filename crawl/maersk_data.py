@@ -3,6 +3,7 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@queensu.ca
 # (c) Smith School of Business, 2023
+# (c) Smith School of Business, 2025
 
 from __future__ import annotations
 
@@ -179,7 +180,7 @@ def crawled_data_analysis(crawl_data: CrawlData, plot_teu_hist: bool, export_por
 
     Args:
           crawl_data: The data to process.
-          plot_teu_hist: If true, plots TEU histogram in file teu_hist.png.
+          plot_teu_hist: If true, plots TEU histogram in file teu_hist.eps.
           export_ports: If true, exports port list in file port.txt.
     """
     ports: Set[str] = set()
@@ -207,7 +208,7 @@ def crawled_data_analysis(crawl_data: CrawlData, plot_teu_hist: bool, export_por
 
     if plot_teu_hist:
         plt.hist(array_teu, 30)
-        plt.savefig("teu_hist.png")
+        plt.savefig("teu_hist.eps")
         plt.clf()
 
     if export_ports:
