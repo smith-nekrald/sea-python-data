@@ -3,6 +3,7 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@queensu.ca
 # (c) Smith School of Business, 2023
+# (c) Smith School of Business, 2025
 
 from typing import Type
 from typing import Optional
@@ -790,7 +791,10 @@ def fill_itinerary_spot_return_price(input_data: InputData,
 
         basic_price: float = itinerary.cost + inverse_sensitivity * capacity_ratio
         itinerary.return_price = economic_config.SPOT_RETURN_RATIO * basic_price
-
+        itinerary.decline_cost = max(
+                itinerary.decline_cost,
+                itinerary.return_price * economic_config.DECLINE_COST_RATIO,
+                basic_price * economic_config.DECLINE_COST_RATIO)
 
 def fill_itinerary_show_rv(input_data: InputData, config: GenerationConfig,
                            random_container: RandomContainer) -> None:
@@ -877,6 +881,8 @@ def fill_allotment_entries(input_data: InputData, config: GenerationConfig,
                     capacity_per_entry * (2 + itinerary.cost / (basic_price - itinerary.cost)),
                     - capacity_per_entry / (basic_price - itinerary.cost)
                 )
+            itinerary.decline_cost = max(itinerary.decline_cost,
+                                         basic_price * config.economic_config.DECLINE_COST_RATIO)
             # Generating allotment entries.
             idx: int
             for idx in range(count):
@@ -885,13 +891,20 @@ def fill_allotment_entries(input_data: InputData, config: GenerationConfig,
                         basic_price + rv_container.allotment_price_fluctuation_rv.generate())
                 allotment_entry.price = final_price
                 cancel_return: float = final_price * config.economic_config.LONG_RETURN_RATIO
-                allotment_entry.cancellation_price = final_price - cancel_return
+                cancellation_price: float = final_price - cancel_return
+                assert cancellation_price >= 0
+                allotment_entry.cancellation_price = cancellation_price
                 allotment_entry.itinerary = itinerary
                 allotment_entry.product_amount = demand.get_rv(final_price).generate()
                 show_proba: float = rv_container.long_show_ratio_generator_rv.generate()
                 show_rate: ShowRate = ShowRate(show_proba)
                 allotment_entry.show_rv = show_rate.get_show_rv(allotment_entry.product_amount)
                 register_allotment_entry(input_data, config, random_container, allotment_entry)
+                itinerary.decline_cost = max(
+                        itinerary.decline_cost,
+                        final_price * config.economic_config.DECLINE_COST_RATIO,
+                        cancel_return * config.economic_config.DECLINE_COST_RATIO,
+                        cancellation_price * config.economic_config.DECLINE_COST_RATIO)
 
 
 def compute_allotment_entries_from_arc(input_data: InputData,
@@ -1318,14 +1331,17 @@ def _generate_random_way(input_data: InputData, config: GenerationConfig,
     Returns:
          The created way.
     """
-    g1: int = np.random.choice(input_data.geography_to_port[0])
-    g2: int = np.random.choice(input_data.geography_to_port[1])
-    g3: int = np.random.choice(input_data.geography_to_port[1])
-    g4: int = np.random.choice(input_data.geography_to_port[0])
+    geography_g1: int = np.random.choice(input_data.geography_to_port[0])
+    geography_g2: int = np.random.choice(input_data.geography_to_port[1])
+    geography_g3: int = np.random.choice(input_data.geography_to_port[1])
+    geography_g4: int = np.random.choice(input_data.geography_to_port[0])
     vessel_rv_container: RandomContainer.VesselRVContainer = random_container.vessel_rv_container
     geo_0_len: int = vessel_rv_container.way_len_rv.generate()
     geo_1_len: int = vessel_rv_container.way_len_rv.generate()
-    way_append: List[List[int]] = [[g1, g2], [g3, g4]]
+    way_append: List[List[int]] = [
+            [geography_g1, geography_g2],
+            [geography_g3, geography_g4]
+    ]
     way: List[int] = list()
     geo_len: List[int] = [geo_0_len, geo_1_len]
 
