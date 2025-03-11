@@ -643,30 +643,30 @@ def adjust_hiring_costs_by_geography(
         random_container: Container with precomputed randomness.
     """
     used: List[bool] = [False for __ in input_data.array_ports]
-    k: float = config.port_config.HIRING_ADJUST_COEF
+    k_adjust: float = config.port_config.HIRING_ADJUST_COEF
 
     arc: Arc
     for arc in input_data.array_arcs:
         from_port: Port = input_data.array_ports[arc.from_node.port_id]
         to_port: Port = input_data.array_ports[arc.to_node.port_id]
-        gcost: List[List[float]] = input_data.pricing_allotment_geography_coefficient
+        geo_cost: List[List[float]] = input_data.pricing_allotment_geography_coefficient
 
-        new_cost: float = arc.empty_cost + from_port.hiring_cost
-        new_hcost: float = k * new_cost + rv_container.port_rv_container.hiring_cost_rv.generate()
-        new_off_hcost: float = (
-                k * new_cost + rv_container.port_rv_container.off_hiring_cost_rv.generate())
+        hiring_base: float = rv_container.port_rv_container.hiring_cost_rv.generate()
+        offhiring_base: float = rv_container.port_rv_container.off_hiring_cost_rv.generate())
 
-        if (gcost[from_port.geography][to_port.geography]
-                > gcost[to_port.geography][from_port.geography]):
+        if (geo_cost[from_port.geography][to_port.geography]
+                > geo_cost[to_port.geography][from_port.geography]):
+            move_cost: float = from_port.hiring_cost + arc.empty_cost
             if not used[to_port.id_]:
-                to_port.hiring_cost = new_hcost
+                to_port.hiring_cost = move_cost * k_adjust + hiring_base
             if not used[from_port.id_]:
-                from_port.off_hiring_cost = new_off_hcost
+                from_port.off_hiring_cost = move_cost * k_adjust + offhiring_base
         else:
+            move_cost: float = to_port.hiring_cost + arc.empty_cost
             if not used[from_port.id_]:
-                from_port.hiring_cost = new_hcost
+                from_port.hiring_cost = move_cost * k_adjust + hiring_base
             if not used[to_port.id_]:
-                to_port.off_hiring_cost = new_off_hcost
+                to_port.off_hiring_cost = move_cost * k_adjust + offhiring_base
 
         used[from_port.id_] = True
         used[to_port.id_] = True
