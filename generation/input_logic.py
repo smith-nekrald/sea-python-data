@@ -875,12 +875,16 @@ def fill_allotment_entries(input_data: InputData, config: GenerationConfig,
                     capacity_per_entry * math.exp(basic_price / (basic_price - itinerary.cost)),
                     1. / (basic_price - itinerary.cost)
                 )
+                max_scale: float = 1e6
+                demand.scale = min(demand.scale, max_scale)
             elif config.LONG_DEMAND_TYPE is DemandType.linear:
                 demand = demand_factory_method(
                     DemandType.linear,
                     capacity_per_entry * (2 + itinerary.cost / (basic_price - itinerary.cost)),
                     - capacity_per_entry / (basic_price - itinerary.cost)
                 )
+                max_additive: float = 1e6
+                demand.additive = min(demand.additive, max_additive)
             itinerary.decline_cost = max(itinerary.decline_cost,
                                          basic_price * config.economic_config.DECLINE_COST_RATIO)
             # Generating allotment entries.
@@ -1187,12 +1191,17 @@ def fill_spot_market_demand(input_data: InputData, config: GenerationConfig,
                         DemandType.exponential,
                         capacity_for_event * math.exp(basic_price / (basic_price - basic_cost)),
                         1. / (basic_price - basic_cost)))
+                    max_scale: float = 1e6
+                    event.demands[-1].scale = min(event.demands[-1].scale, max_scale)
+
 
                 elif config.SPOT_DEMAND_TYPE is DemandType.linear:
                     event.demands.append(demand_factory_method(
                         DemandType.linear,
                         capacity_for_event * (2. + basic_cost/  (basic_price - basic_cost)),
                         - capacity_for_event / (basic_price - basic_cost)))
+                    max_additive: float = 1e6
+                    event.demands[-1].additive = min(event.demands[-1].additive, max_additive)
 
 
 def apply_demand_drift(

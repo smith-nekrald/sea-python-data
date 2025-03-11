@@ -255,11 +255,13 @@ class RandomContainer:
                 Multiplying coefficient.
             """
             converted_coeff: float = 1.0
-            if self.apply_uncertainty:
+            eps_range = 1e-3
+            if self.apply_uncertainty and abs(self.sample_range) > eps_range:
                 time_index: int = round(time_point)
                 time_value: float = self.sample[time_index]
                 relative_value: float = (time_value - self.sample_min) / self.sample_range
                 converted_coeff: float = self.range_min + relative_value * (self.range_max - self.range_min)
+                assert self.range_max + eps_range >= converted_coeff >= self.range_min - eps_range
             return converted_coeff
 
 # Logic section for RandomCreator.
