@@ -430,6 +430,7 @@ def make_arcs_from_nodes(path_nodes: List[Node], vessel_id: int) -> List[Arc]:
                 arc_type = ArcType.travel
             elif node.type_ is NodeType.departure:
                 arc_type = ArcType.wait
+            assert prev_node.real_time < node.real_time
             arc: Arc = Arc(prev_node, node, arc_type, vessel_id)
             arc_array.append(arc)
         prev_node = node
@@ -473,10 +474,13 @@ def fill_schedules_using_way_generator(
             if previous_port is not None:
                 distance: float = distance_matrix[previous_port][current_port]
                 time_shipped: float = distance / vessel_data.speed_avg
+                assert time_shipped > 0.
                 arrival_node.real_time += time_shipped
                 passed_time += time_shipped
                 path_nodes.append(arrival_node)
-            passed_time += rv_container.wait_rv.generate()
+            wait_duration: float = rv_container.wait_rv.generate()
+            assert wait_duration > 0.
+            passed_time += wait_duration
             depart_node: Node = Node(current_port, passed_time, NodeType.departure)
             if index + 1 != len(way):
                 path_nodes.append(depart_node)
@@ -495,8 +499,9 @@ def fill_schedules_using_way_generator(
                 initial_node: Node = path_nodes[node_id]
                 expanded_node: Node = Node(
                     initial_node.port_id, initial_node.real_time +
-                    period_count * config.vessel_config.SINGLE_PERIOD,
+                    period_count * config.vessel_config.SINGLE_PERIOD * periods_shipped,
                     initial_node.type_)
+                assert expanded_node.real_time > path_nodes[-1].real_time, "Problematic schedule?"
                 path_nodes.append(expanded_node)
 
         # Building arcs corresponding to path_nodes.
@@ -609,12 +614,16 @@ def compute_arc_costs(
     arc: Arc
     for arc in input_data.array_arcs:
         spent_time: float = arc.to_node.real_time - arc.from_node.real_time
+        assert spent_time > 0., "Time in destination node is less than time in source node?"
         lease_pay: float = input_data.lease_cost * spent_time
+        assert lease_pay > 0., "Negative lease pay?"
         if arc.type_ is ArcType.reload:
             port_id: int = arc.to_node.port_id
             port: Port = input_data.array_ports[port_id]
             loading_costs: float = port.off_load_cost + port.load_cost
+            assert loading_costs > 0., "Negative loading costs?"
             wait_cost: float = port.storage_cost * spent_time
+            assert wait_cost > 0., "Negative wait cost?"
             arc.cost = wait_cost + loading_costs + lease_pay
         elif arc.type_ is ArcType.wait:
             arc.cost = lease_pay
@@ -623,6 +632,7 @@ def compute_arc_costs(
             vessel_speed: float = input_data.array_vessels[vessel_id].speed_avg
             distance: float = vessel_speed * spent_time
             cost_per_mile: float = config.economic_config.COST_PER_MILE
+            assert cost_per_mile > 0, "Negative cost per mile?"
             arc.cost = distance * cost_per_mile + lease_pay
         # Assume in experiment that cost for empty container is
         # the same as the cost of non-empty container.
@@ -652,7 +662,7 @@ def adjust_hiring_costs_by_geography(
         geo_cost: List[List[float]] = input_data.pricing_allotment_geography_coefficient
 
         hiring_base: float = rv_container.port_rv_container.hiring_cost_rv.generate()
-        offhiring_base: float = rv_container.port_rv_container.off_hiring_cost_rv.generate())
+        offhiring_base: float = rv_container.port_rv_container.off_hiring_cost_rv.generate()
 
         if (geo_cost[from_port.geography][to_port.geography]
                 > geo_cost[to_port.geography][from_port.geography]):

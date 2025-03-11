@@ -80,14 +80,19 @@ class RandomContainer:
                 port_config.FINAL_LOWER, port_config.FINAL_UPPER)
             self.hiring_cost_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 port_config.HIRING_LOWER, port_config.HIRING_UPPER)
+            assert 0. < port_config.HIRING_LOWER < port_config.HIRING_UPPER
             self.load_cost_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 port_config.LOAD_LOWER, port_config.LOAD_UPPER)
+            assert 0. < port_config.LOAD_LOWER < port_config.LOAD_UPPER
             self.off_load_cost_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 port_config.OFF_LOAD_LOWER, port_config.OFF_LOAD_UPPER)
+            assert 0. < port_config.OFF_LOAD_LOWER < port_config.OFF_LOAD_UPPER
             self.off_hiring_cost_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 port_config.OFF_HIRING_LOWER, port_config.OFF_HIRING_UPPER)
+            assert 0. < port_config.OFF_HIRING_LOWER < port_config.OFF_HIRING_UPPER
             self.storage_cost_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 port_config.MIN_STORAGE_COST, port_config.MAX_STORAGE_COST)
+            assert 0. < port_config.MIN_STORAGE_COST < port_config.MAX_STORAGE_COST
 
     class VesselRVContainer:
         """ Randomness related to vessel generation.
@@ -114,12 +119,15 @@ class RandomContainer:
                 vessel_config.MIN_CIRCLE_LEN, vessel_config.MAX_CIRCLE_LEN)
             self.teu_rv: RandomVariable = RandomBuilder.create_uniform_discrete(
                 config.vessel_config.MIN_TEU_SIZE, config.vessel_config.MAX_TEU_SIZE)
+            assert 0 < config.vessel_config.MIN_TEU_SIZE < config.vessel_config.MAX_TEU_SIZE
             self.speed_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 vessel_config.MIN_SPEED, vessel_config.MAX_SPEED)
+            assert 0. < vessel_config.MIN_SPEED < vessel_config.MAX_SPEED
             self.shift_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 vessel_config.MIN_SHIFT, vessel_config.MAX_SHIFT)
             self.wait_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
                 vessel_config.MIN_WAIT, vessel_config.MAX_WAIT)
+            assert 0. < vessel_config.MIN_WAIT < vessel_config.MAX_WAIT
 
     class EconomyRVContainer:
         """ Randomness related to economic parameters.
