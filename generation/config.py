@@ -407,10 +407,14 @@ def write_config(config: GenerationConfig, file_address: str) -> None:
         print("INFINITY", config.INFINITY, file=output_file)
         print("SPOT_DEMAND_TYPE", config.SPOT_DEMAND_TYPE, file=output_file)
         print("LONG_DEMAND_TYPE", config.LONG_DEMAND_TYPE, file=output_file)
-        _print_matrix(config.PRICING_SPOT_GEOGRAPHY_COEFF, name="PRICING_SPOT_GEOGRAPHY_COEFF", output_file)
-        _print_matrix(config.PRICING_LONG_GEOGRAPHY_COEFF, name="PRICING_LONG_GEOGRAPHY_COEFF", output_file)
-        _print_matrix(config.CAPACITY_SPOT_GEOGRAPHY_COEFF, name="CAPACITY_SPOT_GEOGRAPHY_COEFF", output_file)
-        _print_matrix(config.CAPACITY_LONG_GEOGRAPHY_COEFF, name="CAPACITY_LONG_GEOGRAPHY_COEFF", output_file)
+        _print_matrix(
+            config.PRICING_SPOT_GEOGRAPHY_COEFF, name="PRICING_SPOT_GEOGRAPHY_COEFF", output_file=output_file)
+        _print_matrix(
+            config.PRICING_LONG_GEOGRAPHY_COEFF, name="PRICING_LONG_GEOGRAPHY_COEFF", output_file=output_file)
+        _print_matrix(
+            config.CAPACITY_SPOT_GEOGRAPHY_COEFF, name="CAPACITY_SPOT_GEOGRAPHY_COEFF", output_file=output_file)
+        _print_matrix(
+            config.CAPACITY_LONG_GEOGRAPHY_COEFF, name="CAPACITY_LONG_GEOGRAPHY_COEFF", output_file=output_file)
         configs: List[Any] = [config.port_config, config.vessel_config, config.economic_config,
                               config.event_config, config.nonstationary_config, config.shock_config]
         names: List[str] = ["PortConfig", "VesselConfig", "EconomicConfig",
@@ -439,9 +443,10 @@ def _read_str_config(input_file: TextIO, config_type: Type[Any], config_name: st
         The freshly read config. The read values are stored in string format.
     """
     line_config: List[str] = input_file.readline().split()
-    if line_config[0] != config_name:
+    if len(line_config) == 0:
         logging.info(f"Config {config_name} information is unavailable. Setting to default. ")
         return config_type()
+    assert line_config[0] == config_name, f"Inconsistent config name: {line_config[0]} vs {config_name}"
     values_count: int = int(line_config[1])
     config: Any = config_type()
     idx: int
