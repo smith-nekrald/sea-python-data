@@ -3,6 +3,7 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@queensu.ca
 # (c) Smith School of Business, 2023
+# (c) Smith School of Business, 2025
 from __future__ import annotations
 
 from typing import Optional
@@ -10,6 +11,7 @@ from typing import List
 from typing import Union
 
 import numpy
+import random
 from stochastic.processes.continuous import BrownianMotion
 from statsmodels.tsa.arima_process import ArmaProcess
 
@@ -27,6 +29,7 @@ class RandomContainer:
         vessel_rv_container: The sub-container with vessel-related randomness.
         economic_rv_container: The sub-container with economic-related randomness.
         nonstationary_rv_container: The sub-container with drift-related randomness.
+        shock_rv_container: The sub-container with shock-related randomness.
     """
 
     class GeometryRVContainer:
@@ -272,7 +275,44 @@ class RandomContainer:
                 assert self.range_max + eps_range >= converted_coeff >= self.range_min - eps_range
             return converted_coeff
 
-# Logic section for RandomCreator.
+    class ShockContainer:
+        """ Accounts for demand shocks generation.
+
+        Attributes:
+            n_shock_events: The number of shocks to apply.
+            scale_rv: Random variable to generate shock scale.
+            count_rv: Random variable to generate the number of places to shock.
+        """
+        def __init__(self, config: GenerationConfig) -> None:
+            """ Initialization method.
+
+            Args:
+                config: Configuration for data generation.
+            """
+            shock_config: GenerationConfig.ShockConfig = config.shock_config
+            self.n_shock_events: int = shock_config.N_SHOCK_EVENTS
+            self.scale_rv: RandomVariable = RandomBuilder.create_uniform_continuous(
+                shock_config.SHOCK_IMPACT_MIN, shock_config.SHOCK_IMPACT_MAX)
+            self.count_rv: RandomVariable = RandomBuilder.create_uniform_discrete(
+                shock_config.SHOCK_PLACES_MIN, shock_config.SHOCK_PLACES_MAX)
+
+        def generate_place_count(self) -> int:
+            """ Generates the number of places to shock.
+
+            Returns:
+                The number of places to shock.
+            """
+            return self.count_rv.generate()
+
+        def generate_shock_scale(self) -> float:
+            """ Generates the shock scale.
+
+            Returns:
+                The shock scale.
+            """
+            return self.scale_rv.generate()
+
+# Logic section for RandomContainer.
 
     def __init__(self, config: GenerationConfig) -> None:
         """  Initialization method.
@@ -285,3 +325,4 @@ class RandomContainer:
         self.vessel_rv_container: RandomContainer.VesselRVContainer = self.VesselRVContainer(config)
         self.economic_rv_container: RandomContainer.EconomyRVContainer = self.EconomyRVContainer(config)
         self.nonstationary_rv_container: RandomContainer.NonstationaryContainer = self.NonstationaryContainer(config)
+        self.shock_rv_container: RandomContainer.ShockContainer = self.ShockContainer(config)

@@ -3,6 +3,7 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@queensu.ca
 # (c) Smith School of Business, 2023
+# (c) Smith School of Business, 2025
 
 from typing import Any
 from typing import List
@@ -10,6 +11,7 @@ from typing import Literal
 from typing import TextIO
 from typing import Tuple
 from typing import Type
+import logging
 
 from demand import DemandType
 
@@ -36,6 +38,7 @@ class GenerationConfig:
         economic_config: Configuration for generating prices and client behavior.
         event_config: Configuration for event generation.
         nonstationary_config: Configuration for event demand base drifts.
+        shock_config: Configuration for shocks applied to validation data.
     """
 
     class PortGenerationConfig:
@@ -317,6 +320,34 @@ class GenerationConfig:
             self.AUTOREGRESSIVE_MA = float(self.AUTOREGRESSIVE_MA)
             self.AUTOREGRESSIVE_AR = float(self.AUTOREGRESSIVE_AR)
 
+    class ShockConfig:
+        """ Configuration for shock process. Shock is only applied on the
+        market (validation) level, independently at different market sets.
+        The shocks reflect unexpected duties and taxes imposed by governments.
+
+        Attributes:
+            N_SHOCK_EVENTS: Number of shock transformations.
+            SHOCK_PLACES_MIN: Minimal number of routes to shock.
+            SHOCK_PLACES_MAX: Maximal number of routes to shock.
+            SHOCK_IMPACT_MIN: Minimal impact scale of the shock.
+            SHOCK_IMPACT_MAX: Maximal impact scale of the shock.
+        """
+        def __init__(self) -> None:
+            """ Initialization method. """
+            self.N_SHOCK_EVENTS: int = 0
+            self.SHOCK_PLACES_MIN: int = 2
+            self.SHOCK_PLACES_MAX: int = 5
+            self.SHOCK_IMPACT_MIN: float = 0.3
+            self.SHOCK_IMPACT_MAX: float = 6.
+
+        def restore_types(self) -> None:
+            """ Restore attribute types. """
+            self.N_SHOCK_EVENTS = int(self.N_SHOCK_EVENTS)
+            self.SHOCK_PLACES_MIN = int(self.SHOCK_PLACES_MIN)
+            self.SHOCK_PLACES_MAX = int(self.SHOCK_PLACES_MAX)
+            self.SHOCK_IMPACT_MIN = float(self.SHOCK_IMPACT_MIN)
+            self.SHOCK_IMPACT_MAX = float(self.SHOCK_IMPACT_MAX)
+
     def __init__(self) -> None:
         """ Initialization method."""
         self.USE_PRICING_STAGES: bool = True
@@ -337,6 +368,7 @@ class GenerationConfig:
         self.economic_config: GenerationConfig.EconomicConfig = GenerationConfig.EconomicConfig()
         self.event_config: GenerationConfig.EventConfig = GenerationConfig.EventConfig()
         self.nonstationary_config: GenerationConfig.NonstationaryConfig = GenerationConfig.NonstationaryConfig()
+        self.shock_config: GenerationConfig.ShockConfig = GenerationConfig.ShockConfig()
 
 
 def _print_matrix(matrix: List[List[Any]], name: str, output_file: TextIO) -> None:
@@ -375,13 +407,14 @@ def write_config(config: GenerationConfig, file_address: str) -> None:
         print("INFINITY", config.INFINITY, file=output_file)
         print("SPOT_DEMAND_TYPE", config.SPOT_DEMAND_TYPE, file=output_file)
         print("LONG_DEMAND_TYPE", config.LONG_DEMAND_TYPE, file=output_file)
-        _print_matrix(config.PRICING_SPOT_GEOGRAPHY_COEFF, "PRICING_SPOT_GEOGRAPHY_COEFF", output_file)
-        _print_matrix(config.PRICING_LONG_GEOGRAPHY_COEFF, "PRICING_LONG_GEOGRAPHY_COEFF", output_file)
-        _print_matrix(config.CAPACITY_SPOT_GEOGRAPHY_COEFF, "CAPACITY_SPOT_GEOGRAPHY_COEFF", output_file)
-        _print_matrix(config.CAPACITY_LONG_GEOGRAPHY_COEFF, "CAPACITY_LONG_GEOGRAPHY_COEFF", output_file)
+        _print_matrix(config.PRICING_SPOT_GEOGRAPHY_COEFF, name="PRICING_SPOT_GEOGRAPHY_COEFF", output_file)
+        _print_matrix(config.PRICING_LONG_GEOGRAPHY_COEFF, name="PRICING_LONG_GEOGRAPHY_COEFF", output_file)
+        _print_matrix(config.CAPACITY_SPOT_GEOGRAPHY_COEFF, name="CAPACITY_SPOT_GEOGRAPHY_COEFF", output_file)
+        _print_matrix(config.CAPACITY_LONG_GEOGRAPHY_COEFF, name="CAPACITY_LONG_GEOGRAPHY_COEFF", output_file)
         configs: List[Any] = [config.port_config, config.vessel_config, config.economic_config,
-                              config.event_config, config.nonstationary_config]
-        names: List[str] = ["PortConfig", "VesselConfig", "EconomicConfig", "EventConfig", "NonstationaryConfig"]
+                              config.event_config, config.nonstationary_config, config.shock_config]
+        names: List[str] = ["PortConfig", "VesselConfig", "EconomicConfig",
+                            "EventConfig", "NonstationaryConfig", "ShockConfig"]
         entry_config: Any; config_name: str
         for entry_config, config_name in zip(configs, names):
             print(config_name, len(entry_config.__dict__), file=output_file)
@@ -406,7 +439,9 @@ def _read_str_config(input_file: TextIO, config_type: Type[Any], config_name: st
         The freshly read config. The read values are stored in string format.
     """
     line_config: List[str] = input_file.readline().split()
-    assert line_config[0] == config_name, f"Error while reading config: {config_name}!"
+    if line_config[0] != config_name:
+        logging.info(f"Config {config_name} information is unavailable. Setting to default. ")
+        return config_type()
     values_count: int = int(line_config[1])
     config: Any = config_type()
     idx: int
@@ -488,23 +523,28 @@ def read_config(file_address: str) -> GenerationConfig:
         config.CAPACITY_SPOT_GEOGRAPHY_COEFF = _read_matrix(input_file)
         config.CAPACITY_LONG_GEOGRAPHY_COEFF = _read_matrix(input_file)
         port_config: GenerationConfig.PortGenerationConfig = _read_str_config(
-            input_file, GenerationConfig.PortGenerationConfig, "PortConfig")
+            input_file, GenerationConfig.PortGenerationConfig, config_name="PortConfig")
         port_config.restore_types()
         config.port_config = port_config
         vessel_config: GenerationConfig.VesselGenerationConfig = _read_str_config(
-            input_file, GenerationConfig.VesselGenerationConfig, "VesselConfig")
+            input_file, GenerationConfig.VesselGenerationConfig, config_name="VesselConfig")
         vessel_config.restore_types()
         config.vessel_config = vessel_config
         economic_config: GenerationConfig.EconomicConfig = _read_str_config(
-            input_file, GenerationConfig.EconomicConfig, "EconomicConfig")
+            input_file, GenerationConfig.EconomicConfig, config_name="EconomicConfig")
         economic_config.restore_types()
         config.economic_config = economic_config
         event_config: GenerationConfig.EventConfig = _read_str_config(
-            input_file, GenerationConfig.EventConfig, "EventConfig")
+            input_file, GenerationConfig.EventConfig, config_name="EventConfig")
         event_config.restore_types()
         config.event_config = event_config
         nonstationary_config: GenerationConfig.NonstationaryConfig = _read_str_config(
-            input_file, GenerationConfig.NonstationaryConfig, "NonstationaryConfig")
+            input_file, GenerationConfig.NonstationaryConfig, config_name="NonstationaryConfig")
         nonstationary_config.restore_types()
         config.nonstationary_config = nonstationary_config
+        shock_config: GenerationConfig.ShockConfig = _read_str_config(
+            input_file, GenerationConfig.ShockConfig, config_name="ShockConfig")
+        shock_config.restore_types()
+        config.shock_config = shock_config
+
     return config

@@ -5,6 +5,7 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@queensu.ca
 # (c) Smith School of Business, 2023
+# (c) Smith School of Business, 2025
 
 from typing import List
 from typing import Optional
@@ -26,9 +27,11 @@ from generation.input_io import write_input_data
 from generation.config import write_config
 from generation.config import read_config
 from generation.config import GenerationConfig
+from generation.random_container import RandomContainer
 from validation.market_data import create_market_data
 from validation.market_data import write_market_data
 from validation.market_data import MarketData
+from validation.shock import shock_market_data
 
 import numpy as np
 
@@ -86,6 +89,10 @@ def create_dataset(directory_path: str, memory_clean: bool = False) -> None:
             logging.info("Ignoring: ", this_file_name)
             continue
         market_data: MarketData = create_market_data(input_data, make_cleaning=memory_clean)
+        if config.shock_config.N_SHOCK_EVENTS > 0:
+            shock_rv_container: RandomContainer.ShockContainer = RandomContainer.ShockContainer(config)
+            shock_config: GenerationConfig.ShockConfig = config.shock_config
+            shock_market_data(market_data, shock_config, shock_rv_container)
         write_market_data(market_data, directory_path + "/market_" + test_suf)
         del market_data
 
